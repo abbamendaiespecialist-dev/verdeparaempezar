@@ -1,29 +1,29 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Award,
-  CalendarClock,
   CheckCircle2,
   ChevronRight,
-  Clock,
-  Crown,
+  Coffee,
+  Database,
   Gift,
   History,
+  Info,
   MapPin,
+  MessageCircle,
   Minus,
   Plus,
-  Utensils,
   Search,
   Send,
   ShoppingBag,
   SlidersHorizontal,
   Smartphone,
-  Sparkles,
   Trash2,
-  UserCheck,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 
 type ViewMode = 'client' | 'owner';
+type TierMode = 'auto' | 'frequent' | 'new';
 
 interface CatalogItem {
   id: string;
@@ -35,24 +35,13 @@ interface CatalogItem {
   available: boolean;
 }
 
-interface LoyaltyTierReward {
-  id: string;
-  pointsRequired: number;
-  title: string;
-  benefitSummary: string;
-  discountUsd: number;
-  minOrderUsd: number;
-}
-
 interface LoyaltySettings {
   pointsPerDollar: number;
   frequentVisitsThreshold: number;
+  frequentSpendThreshold: number;
   rewardGoal: number;
   rewardTitle: string;
   rewardDiscount: number;
-  minOrderForBaseReward: number;
-  fastReturnDays: number;
-  fastReturnBonusPoints: number;
 }
 
 interface PointTransaction {
@@ -64,21 +53,8 @@ interface PointTransaction {
   kind: 'purchase' | 'redeem' | 'manual' | 'reset';
 }
 
-interface AppointmentBooking {
-  id: string;
-  clientName: string;
-  chef: string;
-  date: string;
-  timeSlot: string;
-  servicesSummary: string;
-  totalUsd: number;
-  status: 'Pendiente de confirmación' | 'Confirmada' | 'Registrada en demo';
-  earnedPoints?: number;
-  redeemedPoints?: number;
-  discountUsd?: number;
-}
-
 interface BrandConfig {
+  tabLabel: string;
   brandName: string;
   taglineSmallItalic: string;
   eyebrowBadge: string;
@@ -92,7 +68,7 @@ interface BrandConfig {
   ownerBackToCatalogLabel: string;
   subtitle: string;
   locationBadge: string;
-  accentColor: string;
+  defaultAccentColor: string;
   logoCandidates: string[];
   whatsappPhone: string;
   clientLabel: string;
@@ -100,33 +76,27 @@ interface BrandConfig {
   pillarOne: string;
   pillarTwo: string;
   pillarThree: string;
-  benefitOneTitle: string;
-  benefitOneDesc: string;
-  benefitTwoTitle: string;
-  benefitTwoDesc: string;
-  chefs: string[];
-  timeSlots247: string[];
   categories: string[];
   loyalty: LoyaltySettings;
   items: CatalogItem[];
 }
 
-export interface RealtimeSyncAdapter {
+interface RealtimeSyncAdapter {
   enabled: boolean;
   providerLabel: string;
   onSyncSnapshot?: (payload: {
-    customerName?: string;
     items?: CatalogItem[];
     loyalty?: LoyaltySettings;
     customerPoints?: number;
     customerVisits?: number;
     totalSpend?: number;
-    lastVisitTimestamp?: number | null;
-    bookings?: AppointmentBooking[];
   }) => void;
 }
 
+const STORAGE_COLOR_KEY = 'nelsmari_bistro_color_v1';
+
 const NELSMARI_CONFIG: BrandConfig = {
+  tabLabel: 'NELSMARI BISTRO',
   brandName: 'NELSMARI BISTRO',
   taglineSmallItalic: 'Alta cocina · experiencia termal',
   eyebrowBadge: 'Bistró de autor · cocina de fusión',
@@ -142,36 +112,35 @@ const NELSMARI_CONFIG: BrandConfig = {
   subtitle:
     'Alta cocina de autor, sabores de inspiración francesa y argentina, fusión ecuatoriana y coctelería.',
   locationBadge: 'Bistró de autor · Solo con reserva',
-  accentColor: '#A88B5A',
-  logoCandidates: ['/nelsmari.jpg'],
+  defaultAccentColor: '#A88B5A',
+  logoCandidates: ['/nelsmari.jpg', '/nelsmari.png', '/nelsmari.jpeg', '/nelsmari.webp'],
   whatsappPhone: '',
   clientLabel: 'Comensal',
   defaultCustomerName: 'Invitado NELSMARI',
   pillarOne: 'Menús de autor',
   pillarTwo: 'Reserva anticipada',
   pillarThree: 'Experiencia termal',
-  benefitOneTitle: 'Menús por temporada',
-  benefitOneDesc: 'El chef publica propuestas especiales y experiencias gastronómicas con cupos limitados.',
-  benefitTwoTitle: 'Piscina de agua termal',
-  benefitTwoDesc: 'Consulta si el acceso está incluido en tu menú o disponible con cover consumible.',
-  chefs: ['Salón principal · NELSMARI', 'Terraza · NELSMARI', 'Experiencia termal · NELSMARI'],
-  timeSlots247: ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'],
-  categories: ['Todos', 'Menú degustación', 'Platos de autor', 'Piscina termal', 'Coctelería'],
+  categories: [
+    'Todos',
+    'Menú degustación',
+    'Platos de autor',
+    'Piscina termal',
+    'Coctelería',
+  ],
   loyalty: {
     pointsPerDollar: 1,
     frequentVisitsThreshold: 3,
+    frequentSpendThreshold: 65,
     rewardGoal: 50,
     rewardTitle: 'Cortesía NELSMARI',
     rewardDiscount: 5,
-    minOrderForBaseReward: 50,
-    fastReturnDays: 30,
-    fastReturnBonusPoints: 10,
   },
   items: [
     {
       id: 'm1',
       name: 'Menú degustación · Cinco tiempos',
-      description: 'Tartar de salmón con Dijon, olivas y alcaparras; pulpo ahumado con portobelos, pomodoro y provoleta; bife de chorizo y ravioles en demi-glace; solomillo curado con tomates gratinados y rúcula en balsámico; tarta vasca. Incluye selección de vinos, frozen de maracuyá y sidra española.',
+      description:
+        'Tartar de salmón con Dijon, olivas y alcaparras; pulpo ahumado con portobelos, pomodoro y provoleta; bife de chorizo y ravioles en demi-glace; solomillo curado con tomates gratinados y rúcula en balsámico; tarta vasca. Incluye selección de vinos, frozen de maracuyá y sidra española.',
       price: 65,
       category: 'Menú degustación',
       tag: 'Experiencia del chef',
@@ -180,7 +149,8 @@ const NELSMARI_CONFIG: BrandConfig = {
     {
       id: 'm2',
       name: 'Menú de inspiración francesa',
-      description: 'Propuesta de cocina francesa de autor. Consulta el menú vigente, maridaje y disponibilidad al solicitar tu reserva.',
+      description:
+        'Propuesta de cocina francesa de autor. Consulta el menú vigente, maridaje y disponibilidad al solicitar tu reserva.',
       price: 48,
       category: 'Platos de autor',
       tag: 'Cocina francesa',
@@ -189,7 +159,8 @@ const NELSMARI_CONFIG: BrandConfig = {
     {
       id: 'm3',
       name: 'Menú de inspiración argentina',
-      description: 'Platos seleccionados y sabores de inspiración argentina, con el sello del chef y guiños de cocina ecuatoriana.',
+      description:
+        'Platos seleccionados y sabores de inspiración argentina, con el sello del chef y guiños de cocina ecuatoriana.',
       price: 55,
       category: 'Platos de autor',
       tag: 'Cocina argentina',
@@ -198,7 +169,8 @@ const NELSMARI_CONFIG: BrandConfig = {
     {
       id: 'm4',
       name: 'Experiencia piscina termal',
-      description: 'Acceso a la piscina de agua termal. Según la fecha y propuesta, puede estar incluido en un menú o funcionar con cover consumible. Confirmar condiciones antes de reservar.',
+      description:
+        'Acceso a la piscina de agua termal. Según la fecha y propuesta, puede estar incluido en un menú o funcionar con cover consumible. Confirmar condiciones antes de reservar.',
       price: 20,
       category: 'Piscina termal',
       tag: 'Bienestar y gastronomía',
@@ -207,7 +179,8 @@ const NELSMARI_CONFIG: BrandConfig = {
     {
       id: 'm5',
       name: 'Coctelería de autor',
-      description: 'Selección de coctelería y bebidas para acompañar la experiencia. Carta y disponibilidad a confirmar.',
+      description:
+        'Selección de coctelería y bebidas para acompañar la experiencia. Carta y disponibilidad a confirmar.',
       price: 12,
       category: 'Coctelería',
       tag: 'Bar NELSMARI',
@@ -217,11 +190,13 @@ const NELSMARI_CONFIG: BrandConfig = {
 };
 
 const money = (value: number) =>
-  value <= 0 ? 'Por confirmar' : new Intl.NumberFormat('es-EC', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-  }).format(value);
+  value <= 0
+    ? 'Por confirmar'
+    : new Intl.NumberFormat('es-EC', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+      }).format(value);
 
 const nowTimeLabel = () =>
   new Intl.DateTimeFormat('es-EC', {
@@ -229,9 +204,130 @@ const nowTimeLabel = () =>
     minute: '2-digit',
   }).format(new Date());
 
-function defaultBookingDate(): string {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  return tomorrow.toISOString().slice(0, 10);
+function readStorage(key: string): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeStorage(key: string, value: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value) {
+      window.localStorage.setItem(key, value);
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignorar errores de cuota o modo privado
+  }
+}
+
+function toHex(n: number): string {
+  const clamped = Math.max(0, Math.min(255, Math.round(n)));
+  return clamped.toString(16).padStart(2, '0');
+}
+
+function parseRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return { r: 168, g: 139, b: 90 };
+  return {
+    r: parseInt(clean.slice(0, 2), 16) || 0,
+    g: parseInt(clean.slice(2, 4), 16) || 0,
+    b: parseInt(clean.slice(4, 6), 16) || 0,
+  };
+}
+
+function getContrastTextColor(hex: string): string {
+  const { r, g, b } = parseRgb(hex);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.64 ? '#1E140E' : '#FFFFFF';
+}
+
+function extractDominantColorFromImage(imgElement: HTMLImageElement): string | null {
+  try {
+    const canvas = document.createElement('canvas');
+    const size = 48;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.drawImage(imgElement, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+
+    let rSum = 0;
+    let gSum = 0;
+    let bSum = 0;
+    let weightSum = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+
+      if (a < 140) continue;
+
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+
+      if (max < 35 || (sat < 0.22 && max > 210)) continue;
+
+      const weight = 1 + sat * 3;
+      rSum += r * weight;
+      gSum += g * weight;
+      bSum += b * weight;
+      weightSum += weight;
+    }
+
+    if (weightSum === 0) return null;
+
+    return '#' + toHex(rSum / weightSum) + toHex(gSum / weightSum) + toHex(bSum / weightSum);
+  } catch {
+    return null;
+  }
+}
+
+function BistroWatermarkPattern({ accentColor }: { accentColor: string }) {
+  const patternSvg = encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220" fill="none">
+      <g transform="rotate(-18 58 58)" stroke="${accentColor}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M36 48h34v14a17 17 0 0 1-34 0V48z"/>
+        <path d="M70 51h6a6 6 0 0 1 0 12h-6"/>
+        <path d="M44 37c0-4 4-5 4-9"/>
+        <path d="M55 37c0-4 4-5 4-9"/>
+        <path d="M65 37c0-4 4-5 4-9"/>
+      </g>
+      <g transform="translate(145 45) rotate(22)">
+        <ellipse cx="14" cy="18" rx="9" ry="13" stroke="${accentColor}" stroke-width="1.5"/>
+        <path d="M14 5c-2 5 2 8 0 13s-2 8 0 13" stroke="${accentColor}" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(126 135) rotate(-12)">
+        <text x="0" y="14" fill="${accentColor}" font-family="Georgia, serif" font-style="italic" font-size="11" letter-spacing="1.5">NELSMARI · Bistró</text>
+      </g>
+      <g transform="translate(42 146) rotate(14)">
+        <ellipse cx="12" cy="15" rx="7.5" ry="11" stroke="${accentColor}" stroke-width="1.4"/>
+        <path d="M12 4c-1.5 4 1.5 7 0 11s-1.5 7 0 11" stroke="${accentColor}" stroke-width="1.3" stroke-linecap="round"/>
+      </g>
+    </svg>`
+  );
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 opacity-[0.065]"
+      style={{
+        backgroundImage: `url("data:image/svg+xml,${patternSvg}")`,
+        backgroundSize: '220px 220px',
+        backgroundRepeat: 'repeat',
+      }}
+    />
+  );
 }
 
 function BrandLogoBadge({
@@ -239,11 +335,15 @@ function BrandLogoBadge({
   logoCandidates,
   accentColor,
   size = 76,
+  shape = 'circle',
+  onColorExtracted,
 }: {
   brandName: string;
   logoCandidates: string[];
   accentColor: string;
   size?: number;
+  shape?: 'circle' | 'banner';
+  onColorExtracted?: (hex: string) => void;
 }) {
   const sources = useMemo(
     () => Array.from(new Set(logoCandidates.filter(Boolean))),
@@ -258,10 +358,46 @@ function BrandLogoBadge({
 
   const activeSrc = sources[candidateIdx];
 
+  if (shape === 'banner') {
+    if (activeSrc) {
+      return (
+        <div
+          className="flex h-44 w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-[#C5AB89] bg-[#F7F1E5] shadow-[0_12px_28px_rgba(36,21,14,0.14)] sm:h-52"
+          style={{
+            boxShadow: `0 0 0 2px ${accentColor}33, 0 12px 28px rgba(36,21,14,0.14)`,
+          }}
+        >
+          <img
+            src={activeSrc}
+            alt={brandName}
+            crossOrigin="anonymous"
+            onLoad={(e) => {
+              const hex = extractDominantColorFromImage(e.currentTarget);
+              if (hex && onColorExtracted) onColorExtracted(hex);
+            }}
+            onError={() => setCandidateIdx((prev) => prev + 1)}
+            className="h-full w-full object-cover"
+            draggable={false}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-[1.5rem] border border-dashed border-[#B89A74] bg-[#FFFDF9]/80 text-center sm:h-52"
+        style={{ color: accentColor }}
+      >
+        <UtensilsCrossed size={34} />
+        <span className="font-editorial text-sm font-bold">{brandName}</span>
+      </div>
+    );
+  }
+
   if (activeSrc) {
     return (
       <div
-        className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_10px_28px_rgba(0,0,0,0.16)] ring-2"
+        className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F7F1E5] shadow-[0_10px_28px_rgba(0,0,0,0.24)] ring-2"
         style={{
           width: size,
           height: size,
@@ -272,8 +408,13 @@ function BrandLogoBadge({
         <img
           src={activeSrc}
           alt={brandName}
+          crossOrigin="anonymous"
+          onLoad={(e) => {
+            const hex = extractDominantColorFromImage(e.currentTarget);
+            if (hex && onColorExtracted) onColorExtracted(hex);
+          }}
           onError={() => setCandidateIdx((prev) => prev + 1)}
-          className="h-full w-full object-contain p-1"
+          className="h-full w-full object-cover"
           draggable={false}
         />
       </div>
@@ -282,24 +423,16 @@ function BrandLogoBadge({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full bg-[#A88B5A] text-[#1E140E] shadow-[0_10px_28px_rgba(0,0,0,0.24)] ring-2 ring-[#F6C64A]/60"
-      style={{ width: size, height: size }}
-    >
-      <Utensils size={Math.round(size * 0.42)} />
-    </div>
-  );
-}
-
-function AbbaMendBadge() {
-  return (
-    <img
-      src="/logoAbbaMend.png"
-      alt="AbbáMend"
-      className="h-10 w-10 shrink-0 rounded-lg object-contain"
-      onError={(event) => {
-        event.currentTarget.style.display = 'none';
+      className="flex shrink-0 items-center justify-center rounded-full shadow-[0_10px_28px_rgba(0,0,0,0.24)] ring-2 ring-[#E8C589]/60"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: accentColor,
+        color: getContrastTextColor(accentColor),
       }}
-    />
+    >
+      <UtensilsCrossed size={Math.round(size * 0.42)} />
+    </div>
   );
 }
 
@@ -315,35 +448,43 @@ function SectionEyebrow({
       className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em]"
       style={{ color: accentColor }}
     >
-      <span className="h-[2px] w-6 rounded-full bg-[#D49A20]" />
+      <span className="h-[2px] w-6 rounded-full bg-[#B67A45]" />
       {children}
     </div>
   );
 }
 
+function HeroWatermark() {
+  const patternSvg = encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="190" height="190" viewBox="0 0 190 190" fill="none">
+      <g transform="translate(36 34) rotate(-16)" stroke="#5A331B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="26" cy="30" rx="18" ry="23"/>
+        <path d="M26 7c-3 8 3 14 0 23s-3 14 0 23"/>
+        <ellipse cx="20.5" cy="30" rx="4.2" ry="8.5"/>
+        <ellipse cx="31.5" cy="30" rx="4.2" ry="8.5"/>
+        <path d="M26 7c4-7 13-9 19-6-3 6-10 9-19 6z"/>
+      </g>
+      <g transform="translate(114 108) rotate(20)" stroke="#5A331B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="22" cy="26" rx="15" ry="19"/>
+        <path d="M22 7c-2.5 7 2.5 12 0 19s-2.5 12 0 19"/>
+        <ellipse cx="17.5" cy="26" rx="3.5" ry="7"/>
+        <ellipse cx="26.5" cy="26" rx="3.5" ry="7"/>
+        <path d="M22 7c3.5-6 11-7.5 16-5-2.5 5-8.5 7.5-16 5z"/>
+      </g>
+    </svg>`
+  );
 
-type DemoPersistedState = {
-  config: BrandConfig;
-  customerName: string;
-  customerPoints: number;
-  customerVisits: number;
-  totalSpend: number;
-  lastVisitTimestamp: number | null;
-  transactions: PointTransaction[];
-  bookings: AppointmentBooking[];
-  bookingEnabled: boolean;
-};
-
-const DEMO_STORAGE_KEY = 'nelsmari-bistro-demo-v2';
-
-function loadDemoState(): Partial<DemoPersistedState> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Partial<DemoPersistedState>) : {};
-  } catch {
-    return {};
-  }
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 opacity-[0.095]"
+      style={{
+        backgroundImage: `url("data:image/svg+xml,${patternSvg}")`,
+        backgroundSize: '190px 190px',
+        backgroundRepeat: 'repeat',
+      }}
+    />
+  );
 }
 
 export default function App({
@@ -351,175 +492,55 @@ export default function App({
 }: {
   realtimeAdapter?: RealtimeSyncAdapter;
 }) {
-  const [initialDemoState] = useState<Partial<DemoPersistedState>>(() => loadDemoState());
-  const [config, setConfig] = useState<BrandConfig>(() => {
-    const saved = initialDemoState.config;
-    if (!saved) return NELSMARI_CONFIG;
-    const savedLoyalty = saved.loyalty ?? NELSMARI_CONFIG.loyalty;
-    const loyalty = {
-      ...NELSMARI_CONFIG.loyalty,
-      ...savedLoyalty,
-      pointsPerDollar: Math.max(1, Number(savedLoyalty.pointsPerDollar) || 1),
-      rewardGoal:
-        Number(savedLoyalty.rewardGoal) >= 50 && Number(savedLoyalty.rewardGoal) <= 10000
-          ? Number(savedLoyalty.rewardGoal)
-          : NELSMARI_CONFIG.loyalty.rewardGoal,
-      rewardDiscount:
-        Number(savedLoyalty.rewardDiscount) > 0 && Number(savedLoyalty.rewardDiscount) <= 100
-          ? Number(savedLoyalty.rewardDiscount)
-          : NELSMARI_CONFIG.loyalty.rewardDiscount,
-      minOrderForBaseReward:
-        Number(savedLoyalty.minOrderForBaseReward) > 0 && Number(savedLoyalty.minOrderForBaseReward) <= 10000
-          ? Number(savedLoyalty.minOrderForBaseReward)
-          : NELSMARI_CONFIG.loyalty.minOrderForBaseReward,
-    };
-    const savedItems = Array.isArray(saved.items) ? saved.items : NELSMARI_CONFIG.items;
-    const items = savedItems.map((item) => {
-      const defaultItem = NELSMARI_CONFIG.items.find((entry) => entry.id === item.id);
-      return {
-        ...item,
-        price:
-          Number(item.price) > 0
-            ? Number(item.price)
-            : defaultItem?.price ?? (Number(item.price) || 0),
-      };
-    });
-    return { ...NELSMARI_CONFIG, ...saved, loyalty, items };
-  });
-
+  const [config, setConfig] = useState<BrandConfig>(NELSMARI_CONFIG);
+  const [accentColor, setAccentColor] = useState<string>(
+    () => readStorage(STORAGE_COLOR_KEY) || NELSMARI_CONFIG.defaultAccentColor
+  );
   const [mode, setMode] = useState<ViewMode>('client');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchTerm, setSearchTerm] = useState('');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
 
-  const [customerName, setCustomerName] = useState<string>(
-    initialDemoState.customerName ?? NELSMARI_CONFIG.defaultCustomerName
-  );
-  const [customerPoints, setCustomerPoints] = useState<number>(initialDemoState.customerPoints ?? 0);
-  const [customerVisits, setCustomerVisits] = useState<number>(initialDemoState.customerVisits ?? 0);
-  const [totalSpend, setTotalSpend] = useState<number>(initialDemoState.totalSpend ?? 0);
-  const [lastVisitTimestamp, setLastVisitTimestamp] = useState<number | null>(
-    initialDemoState.lastVisitTimestamp ?? null
-  );
-  const [transactions, setTransactions] = useState<PointTransaction[]>(initialDemoState.transactions ?? []);
-  const [bookings, setBookings] = useState<AppointmentBooking[]>(initialDemoState.bookings ?? []);
+  const [customerPoints, setCustomerPoints] = useState<number>(0);
+  const [customerVisits, setCustomerVisits] = useState<number>(0);
+  const [totalSpend, setTotalSpend] = useState<number>(0);
+  const [tierOverride, setTierOverride] = useState<TierMode>('auto');
+  const [transactions, setTransactions] = useState<PointTransaction[]>([]);
   const [redeemReward, setRedeemReward] = useState(false);
   const [orderMessage, setOrderMessage] = useState('');
 
-  const [bookingEnabled, setBookingEnabled] = useState<boolean>(initialDemoState.bookingEnabled ?? true);
-  const [bookingDate, setBookingDate] = useState<string>(() => defaultBookingDate());
-  const [bookingTime, setBookingTime] = useState<string>('17:00');
-  const [bookingChef, setBookingChef] = useState<string>(NELSMARI_CONFIG.chefs[0]);
-
   const [newItemName, setNewItemName] = useState('');
-  const [newItemPrice, setNewItemPrice] = useState('10');
-  const [newItemCategory, setNewItemCategory] = useState<string>('Platos de autor');
+  const [newItemPrice, setNewItemPrice] = useState('25');
+  const [newItemCategory, setNewItemCategory] = useState<string>('Menú degustación');
   const [newItemTag, setNewItemTag] = useState('');
   const [newItemDesc, setNewItemDesc] = useState('');
 
-  const activeAccent = config.accentColor;
-  const accentBtnText = '#1E140E';
-
-  useEffect(() => {
-    try {
-      const snapshot: DemoPersistedState = {
-        config, customerName, customerPoints, customerVisits, totalSpend,
-        lastVisitTimestamp, transactions, bookings, bookingEnabled,
-      };
-      window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(snapshot));
-    } catch {
-      // La demo sigue funcionando durante esta sesión aunque el navegador bloquee el almacenamiento.
-    }
-  }, [config, customerName, customerPoints, customerVisits, totalSpend, lastVisitTimestamp, transactions, bookings, bookingEnabled]);
+  const activeAccent = accentColor || config.defaultAccentColor;
+  const accentBtnText = getContrastTextColor(activeAccent);
 
   useEffect(() => {
     if (!realtimeAdapter?.enabled || !realtimeAdapter.onSyncSnapshot) return;
 
     realtimeAdapter.onSyncSnapshot({
-      customerName,
       items: config.items,
       loyalty: config.loyalty,
       customerPoints,
       customerVisits,
       totalSpend,
-      lastVisitTimestamp,
-      bookings,
     });
   }, [
     realtimeAdapter,
-    customerName,
     config.items,
     config.loyalty,
     customerPoints,
     customerVisits,
     totalSpend,
-    lastVisitTimestamp,
-    bookings,
   ]);
 
-  const bookedSlotsForSelection = useMemo(() => {
-    return new Set(
-      bookings
-        .filter((bk) => bk.date === bookingDate && bk.chef === bookingChef)
-        .map((bk) => bk.timeSlot)
-    );
-  }, [bookings, bookingDate, bookingChef]);
-
-  const freeSlotsForSelection = useMemo(() => {
-    return config.timeSlots247.filter((slot) => !bookedSlotsForSelection.has(slot));
-  }, [config.timeSlots247, bookedSlotsForSelection]);
-
-  const freeSlotsCount = freeSlotsForSelection.length;
-  const isSelectedSlotFree = !bookedSlotsForSelection.has(bookingTime);
-
-  const selectNextFreeSlot = () => {
-    if (freeSlotsForSelection.length > 0) {
-      setBookingTime(freeSlotsForSelection[0]);
-      setOrderMessage('');
-    }
-  };
-
-  const handleBookSlotOnly = () => {
-    const activeClient = customerName.trim() || config.defaultCustomerName;
-    if (!bookingEnabled) {
-      setOrderMessage('Activa la agenda 24/7 para reservar un horario.');
-      return;
-    }
-    if (!isSelectedSlotFree) {
-      setOrderMessage(
-        `El hueco ${bookingTime} con ${bookingChef} el ${bookingDate} ya está ocupado. Selecciona un hueco libre.`
-      );
-      return;
-    }
-
-    const confirmedAt = Date.now();
-    const defaultService =
-      cartItems.length > 0
-        ? cartItems.map(({ item, quantity }) => `${quantity}x ${item.name}`).join(', ')
-        : 'Solicitud de reserva NELSMARI';
-
-    setBookings((prev) => [
-      {
-        id: `bk-${confirmedAt}`,
-        clientName: activeClient,
-        chef: bookingChef,
-        date: bookingDate,
-        timeSlot: bookingTime,
-        servicesSummary: defaultService,
-        totalUsd: subtotal,
-        status: 'Registrada en demo',
-      },
-      ...prev,
-    ]);
-
-    setOrderMessage(
-      `Solicitud de reserva registrada en esta sesión: ${bookingTime}, ${bookingDate}, ${bookingChef}.`
-    );
-  };
-
-  const handleCancelBooking = (bookingId: string) => {
-    setBookings((prev) => prev.filter((bk) => bk.id !== bookingId));
+  const handleSaveAccent = (hex: string) => {
+    writeStorage(STORAGE_COLOR_KEY, hex);
+    setAccentColor((prev) => (prev === hex ? prev : hex));
   };
 
   const updateLoyalty = (patch: Partial<LoyaltySettings>) => {
@@ -554,11 +575,11 @@ export default function App({
     if (!cleanName) return;
 
     const newItem: CatalogItem = {
-      id: `ln-item-${Date.now()}`,
+      id: `item-${Date.now()}`,
       name: cleanName,
       description:
         newItemDesc.trim() ||
-        'Experiencia gastronómica seleccionada de NELSMARI Bistro.',
+        'Propuesta de autor disponible bajo reserva en NELSMARI BISTRO.',
       price: parsedPrice,
       category: newItemCategory,
       tag: newItemTag.trim() || undefined,
@@ -571,7 +592,7 @@ export default function App({
     }));
 
     setNewItemName('');
-    setNewItemPrice('10');
+    setNewItemPrice('25');
     setNewItemTag('');
     setNewItemDesc('');
   };
@@ -591,8 +612,7 @@ export default function App({
   const visibleItems = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es');
     return config.items.filter((item) => {
-      const matchesCategory =
-        selectedCategory === 'Todos' || item.category === selectedCategory;
+      const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
       const matchesSearch =
         !normalizedSearch ||
         `${item.name} ${item.description} ${item.category}`
@@ -614,124 +634,59 @@ export default function App({
   );
 
   const itemCount = cartItems.reduce((total, entry) => total + entry.quantity, 0);
-  const subtotal = cartItems.reduce(
-    (total, entry) => total + entry.item.price * entry.quantity,
-    0
-  );
+  const subtotal = cartItems.reduce((total, entry) => total + entry.item.price * entry.quantity, 0);
+  const earnedPoints = Math.floor(subtotal * config.loyalty.pointsPerDollar);
+  const projectedPoints = customerPoints + earnedPoints;
+  const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
+  const projectedSpend = Number((totalSpend + subtotal).toFixed(2));
 
-  const elapsedDaysSinceLastVisit = useMemo(() => {
-    if (!lastVisitTimestamp) return null;
-    const diffMs = Math.max(0, Date.now() - lastVisitTimestamp);
-    return diffMs / (1000 * 60 * 60 * 24);
-  }, [lastVisitTimestamp]);
+  const isFrequentCustomer = useMemo(() => {
+    if (tierOverride === 'frequent') return true;
+    if (tierOverride === 'new') return false;
 
-  const qualifiesFastReturn = useMemo(() => {
-    if (itemCount <= 0 || subtotal <= 0 || customerVisits < 1) return false;
-    if (elapsedDaysSinceLastVisit === null) return true;
-    return elapsedDaysSinceLastVisit <= Math.max(1, config.loyalty.fastReturnDays);
+    const meetsVisits = projectedVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold);
+    const meetsSpend = projectedSpend >= Math.max(0, config.loyalty.frequentSpendThreshold);
+    const meetsPoints = projectedPoints >= Math.max(1, config.loyalty.rewardGoal);
+
+    return meetsVisits || meetsSpend || meetsPoints;
   }, [
-    itemCount,
-    subtotal,
-    customerVisits,
-    elapsedDaysSinceLastVisit,
-    config.loyalty.fastReturnDays,
+    tierOverride,
+    projectedVisits,
+    config.loyalty.frequentVisitsThreshold,
+    projectedSpend,
+    config.loyalty.frequentSpendThreshold,
+    projectedPoints,
+    config.loyalty.rewardGoal,
   ]);
 
-  const fastReturnBonus = qualifiesFastReturn
-    ? Math.max(0, config.loyalty.fastReturnBonusPoints)
-    : 0;
+  const rewardGoal = Math.max(1, config.loyalty.rewardGoal);
+  const rewardUnlocked = projectedPoints >= rewardGoal;
+  const progressWidth = Math.min(100, (projectedPoints / rewardGoal) * 100);
+  const discountAmount =
+    rewardUnlocked && redeemReward ? Math.min(subtotal, config.loyalty.rewardDiscount) : 0;
+  const totalToPay = Math.max(0, subtotal - discountAmount);
+  const pointsAfterOrder =
+    rewardUnlocked && redeemReward ? projectedPoints - rewardGoal : projectedPoints;
 
-  const baseEarnedPoints = subtotal > 0 ? Math.floor(subtotal * Math.max(1, config.loyalty.pointsPerDollar)) : 0;
-  const earnedPoints = baseEarnedPoints + fastReturnBonus;
-  const previewPoints = customerPoints + earnedPoints;
-  const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
-
-  const rewardLadder = useMemo<LoyaltyTierReward[]>(() => {
-    const baseGoal = Math.max(50, config.loyalty.rewardGoal);
-    const baseDiscount = Math.max(0, config.loyalty.rewardDiscount);
-    const baseMinOrder = Math.max(10, config.loyalty.minOrderForBaseReward);
-
-    return [
-      {
-        id: 'tier-1',
-        pointsRequired: baseGoal,
-        title: config.loyalty.rewardTitle,
-        benefitSummary: `-${money(baseDiscount)} en consumos desde ${money(baseMinOrder)}.`,
-        discountUsd: baseDiscount,
-        minOrderUsd: baseMinOrder,
-      },
-      {
-        id: 'tier-2',
-        pointsRequired: baseGoal * 2,
-        title: 'Experiencia Preferente NELSMARI',
-        benefitSummary: `-${money(baseDiscount * 2)} en consumos desde ${money(baseMinOrder * 2)}.`,
-        discountUsd: Number((baseDiscount * 2).toFixed(2)),
-        minOrderUsd: Number((baseMinOrder * 2).toFixed(2)),
-      },
-      {
-        id: 'tier-3',
-        pointsRequired: baseGoal * 4,
-        title: 'Experiencia Signature NELSMARI',
-        benefitSummary: `-${money(baseDiscount * 3)} en consumos desde ${money(baseMinOrder * 3)}.`,
-        discountUsd: Number((baseDiscount * 3).toFixed(2)),
-        minOrderUsd: Number((baseMinOrder * 3).toFixed(2)),
-      },
-    ];
-  }, [config.loyalty]);
-
-  const unlockedTier = useMemo(
-    () => [...rewardLadder].sort((a, b) => b.pointsRequired - a.pointsRequired).find((tier) => previewPoints >= tier.pointsRequired) || null,
-    [rewardLadder, previewPoints]
-  );
-
-  const nextTargetTier = useMemo(() => {
-    const ascending = [...rewardLadder].sort((a, b) => a.pointsRequired - b.pointsRequired);
-    return (
-      ascending.find((tier) => previewPoints < tier.pointsRequired) ||
-      ascending[ascending.length - 1]
+  const buildWhatsappUrl = () => {
+    const phone = config.whatsappPhone.replace(/\D/g, '');
+    const orderLines = cartItems.map(
+      ({ item, quantity }) => `• ${quantity} x ${item.name} — ${money(item.price * quantity)}`
     );
-  }, [rewardLadder, previewPoints]);
+    const message = [
+      `Hola ${config.brandName}, quisiera consultar disponibilidad o reservar:`,
+      ...orderLines,
+      `Subtotal: ${money(subtotal)}`,
+      ...(discountAmount > 0 ? [`Recompensa aplicada: -${money(discountAmount)}`] : []),
+      `Total: ${money(totalToPay)}`,
+      `Puntos ganados: +${earnedPoints}`,
+      `Saldo acumulado: ${pointsAfterOrder} pts`,
+    ].join('\n');
 
-  const activeRewardGoal = unlockedTier
-    ? unlockedTier.pointsRequired
-    : nextTargetTier.pointsRequired;
-  const activeRewardDiscount = unlockedTier
-    ? unlockedTier.discountUsd
-    : nextTargetTier.discountUsd;
-  const activeRewardMinOrder = unlockedTier
-    ? unlockedTier.minOrderUsd
-    : nextTargetTier.minOrderUsd;
-  const activeRewardTitle = unlockedTier
-    ? unlockedTier.title
-    : nextTargetTier.title;
-
-  const meetsMinOrderForRedeem = subtotal >= activeRewardMinOrder;
-  const canRedeemReward = subtotal > 0 && unlockedTier !== null && meetsMinOrderForRedeem;
-  const isRedeemActive = canRedeemReward && redeemReward;
-
-  useEffect(() => {
-    if (!canRedeemReward && redeemReward) {
-      setRedeemReward(false);
-    }
-  }, [canRedeemReward, redeemReward]);
-
-  const progressWidth = Math.min(100, (previewPoints / Math.max(1, activeRewardGoal)) * 100);
-
-  const maxSafeDiscountByMargin = Number((subtotal * 0.10).toFixed(2));
-  const potentialDiscountAmount =
-    subtotal > 0
-      ? Math.min(subtotal, activeRewardDiscount, maxSafeDiscountByMargin)
-      : activeRewardDiscount;
-  const discountAmount = isRedeemActive ? potentialDiscountAmount : 0;
-  const totalToPay = Math.max(0, Number((subtotal - discountAmount).toFixed(2)));
-  const pointsAfterOrder = isRedeemActive
-    ? Math.max(0, previewPoints - activeRewardGoal)
-    : previewPoints;
-
-  const isFrequentCustomer =
-    customerVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold) ||
-    customerPoints >= Math.max(20, config.loyalty.rewardGoal);
-
+    return phone.length >= 8
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+  };
 
   const changeQuantity = (itemId: string, change: number) => {
     const target = config.items.find((entry) => entry.id === itemId);
@@ -749,110 +704,49 @@ export default function App({
 
   const handleCheckout = () => {
     if (cartItems.length === 0) return;
-    if (bookingEnabled && !isSelectedSlotFree) {
-      setOrderMessage(
-        `El horario ${bookingTime} con ${bookingChef} el ${bookingDate} ya está ocupado. Elige un hueco libre.`
-      );
-      return;
-    }
 
-    const didRedeem = isRedeemActive;
-    const redeemedPoints = didRedeem ? Math.min(previewPoints, activeRewardGoal) : 0;
-    const confirmedAt = Date.now();
-    const activeClient = customerName.trim() || config.defaultCustomerName;
-    const servicesSummary = cartItems
-      .map(({ item, quantity }) => `${quantity}x ${item.name}`)
-      .join(', ');
+    const whatsappUrl = buildWhatsappUrl();
+    const didRedeem = rewardUnlocked && redeemReward;
+    const netDelta = didRedeem ? earnedPoints - rewardGoal : earnedPoints;
 
-    if (bookingEnabled) {
-      setBookings((prev) => [
-        {
-          id: `bk-${confirmedAt}`,
-          clientName: activeClient,
-          chef: bookingChef,
-          date: bookingDate,
-          timeSlot: bookingTime,
-          servicesSummary,
-          totalUsd: totalToPay,
-          status: 'Pendiente de confirmación',
-          earnedPoints,
-          redeemedPoints,
-          discountUsd: discountAmount,
-        },
-        ...prev,
-      ]);
-      setOrderMessage(
-        `Solicitud enviada. NELSMARI debe confirmar la disponibilidad. Tu reserva todavía no está confirmada y los puntos se acreditarán cuando el dueño la confirme.`
-      );
-    } else {
-      const updatedPoints = Math.max(0, previewPoints - redeemedPoints);
-      const newEntries: PointTransaction[] = [
-        {
-          id: `tx-${confirmedAt}`,
-          createdAt: nowTimeLabel(),
-          label: `Orden · ${activeClient} · ${money(totalToPay)}`,
-          pointsDelta: earnedPoints - redeemedPoints,
-          amountUsd: totalToPay,
-          kind: 'purchase',
-        },
-      ];
-      setCustomerPoints(updatedPoints);
-      setCustomerVisits((prev) => prev + 1);
-      setLastVisitTimestamp(confirmedAt);
-      setTotalSpend((prev) => Number((prev + totalToPay).toFixed(2)));
-      setTransactions((prev) => [...newEntries, ...prev]);
-      setOrderMessage(`Solicitud registrada en esta demo. Saldo estimado: ${updatedPoints} pts.`);
-    }
+    const newEntries: PointTransaction[] = [
+      {
+        id: `tx-${Date.now()}-1`,
+        createdAt: nowTimeLabel(),
+        label: `Reserva/Pedido (${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}) · ${money(totalToPay)}`,
+        pointsDelta: earnedPoints,
+        amountUsd: totalToPay,
+        kind: 'purchase',
+      },
+      ...(didRedeem
+        ? [
+            {
+              id: `tx-${Date.now()}-2`,
+              createdAt: nowTimeLabel(),
+              label: `Canje: ${config.loyalty.rewardTitle}`,
+              pointsDelta: -rewardGoal,
+              amountUsd: -discountAmount,
+              kind: 'redeem' as const,
+            },
+          ]
+        : []),
+    ];
 
+    setCustomerPoints((prev) => Math.max(0, prev + netDelta));
+    setCustomerVisits((prev) => prev + 1);
+    setTotalSpend((prev) => Number((prev + totalToPay).toFixed(2)));
+    setTransactions((prev) => [...newEntries, ...prev]);
     setRedeemReward(false);
     setCart({});
     setCartOpen(false);
-  };
 
-  const handleConfirmBooking = (bookingId: string) => {
-    const booking = bookings.find((entry) => entry.id === bookingId);
-    if (!booking || booking.status === 'Confirmada') return;
-
-    const confirmedAt = Date.now();
-    const earned = Math.max(0, booking.earnedPoints ?? Math.floor(booking.totalUsd));
-    const redeemed = Math.max(0, booking.redeemedPoints ?? 0);
-    const netPoints = Math.max(0, earned - redeemed);
-
-    setBookings((prev) =>
-      prev.map((entry) =>
-        entry.id === bookingId ? { ...entry, status: 'Confirmada' } : entry
-      )
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setOrderMessage(
+      `Registro actualizado (+${earnedPoints} pts${didRedeem ? `, -${rewardGoal} pts canjeados` : ''}). Saldo actual: ${Math.max(0, customerPoints + netDelta)} pts.`
     );
-    setCustomerPoints((prev) => Math.max(0, prev + netPoints));
-    setCustomerVisits((prev) => prev + 1);
-    setLastVisitTimestamp(confirmedAt);
-    setTotalSpend((prev) => Number((prev + booking.totalUsd).toFixed(2)));
-    setTransactions((prev) => [
-      {
-        id: `tx-confirm-${confirmedAt}`,
-        createdAt: nowTimeLabel(),
-        label: `Reserva confirmada · ${booking.clientName} · ${money(booking.totalUsd)}`,
-        pointsDelta: netPoints,
-        amountUsd: booking.totalUsd,
-        kind: 'purchase',
-      },
-      ...(redeemed > 0
-        ? [{
-            id: `tx-redeem-${confirmedAt}`,
-            createdAt: nowTimeLabel(),
-            label: `Canje aplicado al confirmar reserva`,
-            pointsDelta: -redeemed,
-            amountUsd: -(booking.discountUsd ?? 0),
-            kind: 'redeem' as const,
-          }]
-        : []),
-      ...prev,
-    ]);
-    setOrderMessage(`Reserva de ${booking.clientName} confirmada. El cliente ya puede continuar por WhatsApp con el pago.`);
   };
 
   const handleManualPointsAdjust = (delta: number) => {
-    const activeClient = customerName.trim() || config.defaultCustomerName;
     setCustomerPoints((prev) => {
       const next = Math.max(0, prev + delta);
       const appliedDelta = next - prev;
@@ -861,9 +755,10 @@ export default function App({
           {
             id: `tx-man-${Date.now()}`,
             createdAt: nowTimeLabel(),
-            label: `${activeClient}: ${
-              appliedDelta > 0 ? 'Ajuste manual (+beneficios)' : 'Descuento manual (-beneficios)'
-            }`,
+            label:
+              appliedDelta > 0
+                ? 'Ajuste manual en gestión (+puntos)'
+                : 'Descuento manual en gestión (-puntos)',
             pointsDelta: appliedDelta,
             amountUsd: 0,
             kind: 'manual',
@@ -879,113 +774,70 @@ export default function App({
     setCustomerPoints(0);
     setCustomerVisits(0);
     setTotalSpend(0);
-    setLastVisitTimestamp(null);
+    setTierOverride('auto');
     setTransactions([]);
-    setBookings([]);
     setRedeemReward(false);
     setCart({});
     setCartOpen(false);
-    setOrderMessage('Sistema de beneficios, experiencias, citas y consumo reiniciado a 0.');
+    setOrderMessage('Sistema de puntos y consumo reiniciado a 0.');
     setSelectedCategory('Todos');
     setSearchTerm('');
   };
 
   const renderCategoryIcon = (category: string) => {
     const lower = category.toLowerCase();
-    if (lower.includes('trat') || lower.includes('prod')) return <Sparkles size={20} />;
-    return <Utensils size={20} />;
+    if (lower.includes('coctel') || lower.includes('bebida')) {
+      return <Coffee size={20} />;
+    }
+    return <UtensilsCrossed size={20} />;
   };
 
-  const ascendingLadder = [...rewardLadder].sort(
-    (a, b) => a.pointsRequired - b.pointsRequired
-  );
-
-  const activeClientLabel = customerName.trim() || config.defaultCustomerName;
-
   return (
-    <div
-      className="min-h-screen overflow-x-hidden bg-[#F5F2EA] pb-28 text-[#242820] selection:bg-[#D7C49D] selection:text-[#242820]"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(247,245,239,0.94), rgba(247,245,239,0.96)), url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1800&q=80')",
-        backgroundAttachment: 'fixed',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
+    <div className="relative min-h-screen overflow-x-hidden bg-[#F7F1E5] pb-28 text-[#24160F] selection:bg-[#E7C68A] selection:text-[#24160F]">
+      <BistroWatermarkPattern accentColor={activeAccent} />
+
       <style>{`
-        @keyframes emberFloat {
-          0%, 100% { transform: translateY(0) scale(1); opacity: .55; }
-          50% { transform: translateY(-7px) scale(1.04); opacity: .9; }
-        }
         @keyframes cardIn {
           from { opacity: 0; transform: translateY(9px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .ember-dot { animation: emberFloat 3.4s ease-in-out infinite; }
         .card-in { animation: cardIn .35s ease-out both; }
-        .nelsmari-hero-texture {
-          background-image:
-            linear-gradient(100deg, rgba(18,27,21,.92) 0%, rgba(28,38,29,.78) 48%, rgba(28,34,27,.34) 100%),
-            url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=2000&q=85');
-          background-size: cover;
-          background-position: center 54%;
-        }
-        .nelsmari-menu-texture {
-          background-image:
-            linear-gradient(105deg, rgba(246,243,234,.97) 0%, rgba(239,235,222,.93) 58%, rgba(223,218,199,.84) 100%),
-            url('https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?auto=format&fit=crop&w=1500&q=80');
-          background-size: cover;
-          background-position: center;
-        }
-        .nelsmari-wordmark {
-          font-family: Georgia, 'Times New Roman', serif;
-          letter-spacing: .13em;
-        }
+        .font-editorial { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
         .hide-scrollbar { scrollbar-width: none; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         button, input, select { -webkit-tap-highlight-color: transparent; }
       `}</style>
 
-      <header className="sticky top-0 z-40 border-b border-[#D8D0BC] bg-[#F5F2EA]/95 text-[#263329] shadow-[0_8px_28px_rgba(48,48,34,0.09)] backdrop-blur-xl">
+      {/* Barra superior */}
+      <header className="sticky top-0 z-40 border-b border-[#E5D7C3] bg-[#1E130D]/95 text-white shadow-[0_8px_28px_rgba(30,19,13,0.18)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <BrandLogoBadge
               brandName={config.brandName}
               logoCandidates={config.logoCandidates}
               accentColor={activeAccent}
-              size={45}
+              size={46}
+              onColorExtracted={handleSaveAccent}
             />
             <div className="min-w-0">
-              <p className="nelsmari-wordmark truncate text-sm font-black text-[#263329] sm:text-base">
+              <p className="font-editorial truncate text-sm font-bold tracking-[0.03em] text-white sm:text-base">
                 {config.brandName}
               </p>
-              <p className="truncate text-[10px] italic text-[#8A7046] sm:text-xs">
+              <p className="truncate text-[10px] italic text-[#E7C488] sm:text-xs">
                 {config.taglineSmallItalic}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#9A865B]/35 bg-[#E8E1D0] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#59634C] sm:inline-flex">
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  backgroundColor: '#B6A276',
-                  boxShadow: `0 0 8px ${activeAccent}`,
-                }}
-              />
-              {freeSlotsCount} huecos libres
-            </span>
-
-            <div className="flex rounded-xl border border-[#D8D0BC] bg-white/75 p-1">
+            <div className="flex rounded-xl border border-white/10 bg-white/5 p-1">
               <button
                 type="button"
                 onClick={() => setMode('client')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
                   mode === 'client'
                     ? 'shadow-lg'
-                    : 'text-[#65705E] hover:bg-[#E8E3D7] hover:text-[#263329]'
+                    : 'text-white/65 hover:bg-white/10 hover:text-white'
                 }`}
                 style={
                   mode === 'client'
@@ -1005,12 +857,12 @@ export default function App({
                 onClick={() => setMode('owner')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
                   mode === 'owner'
-                    ? 'bg-[#59664D] text-[#F8F5EC] shadow-lg shadow-[#59664D]/20'
-                    : 'text-[#65705E] hover:bg-[#E8E3D7] hover:text-[#263329]'
+                    ? 'bg-[#E3BA74] text-[#24150E] shadow-lg shadow-[#E3BA74]/20'
+                    : 'text-white/65 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <SlidersHorizontal size={14} />
-                <span className="hidden sm:inline">Administrar</span>
+                <span className="hidden sm:inline">Centro de gestión</span>
                 <span className="sm:hidden">Gestión</span>
               </button>
             </div>
@@ -1019,47 +871,47 @@ export default function App({
       </header>
 
       {mode === 'client' ? (
-        <main className="mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8">
-          <section className="nelsmari-hero-texture card-in relative isolate overflow-hidden rounded-[2rem] border border-[#A99770]/40 bg-[#20291F] shadow-[0_26px_70px_rgba(37,43,32,0.22)]">
+        <main className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8">
+          <section className="card-in relative isolate overflow-hidden rounded-tl-[2.75rem] rounded-tr-[1.1rem] rounded-br-[2.75rem] rounded-bl-[1.1rem] border border-[#C9B396] bg-[#EFE4D2] text-[#24150E] shadow-[0_22px_55px_rgba(78,48,29,0.14)]">
             <div
-              className="absolute inset-0 -z-10"
+              className="absolute inset-0 z-0"
               style={{
-                background: `radial-gradient(ellipse at 82% 18%, ${activeAccent}55, transparent 42%), linear-gradient(90deg, rgba(19,29,22,.12), rgba(19,29,22,.02))`,
+                background: `radial-gradient(circle at 88% 15%, ${activeAccent}22, transparent 42%), linear-gradient(135deg, #F5ECDD 0%, #EADAC2 60%, #E1CCA9 100%)`,
               }}
             />
-            <div
-              className="ember-dot absolute right-[22%] top-8 -z-10 h-2 w-2 rounded-full blur-[1px]"
-              style={{ backgroundColor: '#D7C49D' }}
-            />
-            <div
-              className="ember-dot absolute right-[12%] top-24 -z-10 h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: activeAccent }}
-            />
-            <div className="ember-dot absolute bottom-8 right-[48%] -z-10 h-2 w-2 rounded-full bg-[#D7C49D]" />
+            <HeroWatermark />
 
-            <div className="grid items-center gap-5 p-5 sm:grid-cols-[1fr_auto] sm:gap-8 sm:p-8 lg:p-10">
-              <div className="order-2 sm:order-1">
-                <div
-                  className="mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em]"
-                  style={{
-                    borderColor: `${activeAccent}55`,
-                    backgroundColor: `${activeAccent}22`,
-                    color: '#E8D7A9',
-                  }}
-                >
-                  <Sparkles size={13} /> {config.eyebrowBadge}
+            <div className="relative z-10 grid items-stretch gap-6 p-5 sm:p-8 lg:grid-cols-[1.22fr_0.78fr] lg:gap-8 lg:p-10">
+              <div className="flex flex-col justify-between">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#C5AB89] bg-[#FFFDF9]/85 px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#4A3224]">
+                    <UtensilsCrossed size={13} style={{ color: activeAccent }} />
+                    <span>{config.brandName}</span>
+                    <span className="text-[#9E7F5A]">·</span>
+                    <span className="italic font-semibold text-[#6E4226]">
+                      {config.taglineSmallItalic}
+                    </span>
+                  </div>
+
+                  <h1 className="font-editorial mt-5 max-w-2xl text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-[#1D110B] sm:text-5xl lg:text-[3.35rem]">
+                    {config.heroTitleTop}{' '}
+                    <span
+                      className="block italic font-semibold"
+                      style={{ color: activeAccent }}
+                    >
+                      {config.heroTitleAccent}
+                    </span>
+                  </h1>
+
+                  <p className="mt-4 max-w-xl text-sm leading-6 text-[#4A3224] sm:text-base">
+                    {config.subtitle}
+                  </p>
                 </div>
-                <h1 className="max-w-2xl text-3xl font-black leading-[1.04] tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
-                  {config.heroTitleTop}
-                  <span className="mt-1 block text-[#F0BD48]">{config.heroTitleAccent}</span>
-                </h1>
-                <p className="mt-4 max-w-xl text-sm leading-6 text-[#E9D9C8] sm:text-base">
-                  {config.subtitle}
-                </p>
+
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
                     href="#carta"
-                    className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-extrabold shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 rounded-tl-xl rounded-tr-sm rounded-br-xl rounded-bl-sm px-5 py-3 text-xs font-extrabold shadow-[0_10px_22px_rgba(78,48,29,0.22)] transition hover:-translate-y-0.5"
                     style={{
                       backgroundColor: activeAccent,
                       color: accentBtnText,
@@ -1067,123 +919,119 @@ export default function App({
                   >
                     {config.heroCtaLabel} <ChevronRight size={16} />
                   </a>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D7C6B5]">
-                    <MapPin size={13} className="text-[#E8B94B]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF9]/75 px-3 py-1.5 text-xs font-semibold text-[#4A3224]">
+                    <MapPin size={13} style={{ color: activeAccent }} />
                     {config.locationBadge}
                   </span>
                 </div>
               </div>
 
-              <div className="order-1 flex items-center justify-center sm:order-2 sm:pr-4">
-                <div className="relative">
-                  <div
-                    className="absolute inset-[-14px] rounded-full blur-2xl"
-                    style={{ backgroundColor: `${activeAccent}38` }}
-                  />
-                  <div className="absolute inset-[-7px] rounded-full border border-[#F2C65B]/30" />
+              <div className="flex flex-col justify-between gap-4">
+                <div
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#7A3E1D]/25 bg-[#FFFDF9]/85 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                  style={{ color: activeAccent }}
+                >
+                  <UtensilsCrossed size={13} /> {config.eyebrowBadge}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between rounded-[1.6rem] border border-[#C9B396] bg-[#FFFDF9]/80 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
                   <BrandLogoBadge
                     brandName={config.brandName}
                     logoCandidates={config.logoCandidates}
                     accentColor={activeAccent}
-                    size={174}
+                    shape="banner"
+                    onColorExtracted={handleSaveAccent}
                   />
-                </div>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-3 border-t border-[#D7C49D]/25 bg-[#17231B]/65 px-4 py-3 text-center backdrop-blur-sm sm:px-8">
-              <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-[#F0E9D8] sm:text-xs">
-                <Sparkles size={13} className="text-[#F2BD43]" /> {config.pillarOne}
-              </div>
-              <div className="flex items-center justify-center gap-1.5 border-x border-white/10 text-[10px] font-semibold text-[#F0E9D8] sm:text-xs">
-                <CalendarClock size={13} className="text-[#F2BD43]" /> {config.pillarTwo}
-              </div>
-              <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-[#F0E9D8] sm:text-xs">
-                <Crown size={13} className="text-[#F2BD43]" /> {config.pillarThree}
+                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-[#DFCEB6] pt-3 text-center">
+                    <div className="flex flex-col items-center gap-1 px-1">
+                      <UtensilsCrossed size={14} style={{ color: activeAccent }} />
+                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                        {config.pillarOne}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 border-x border-[#DFCEB6] px-1">
+                      <ShoppingBag size={14} style={{ color: activeAccent }} />
+                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                        {config.pillarTwo}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 px-1">
+                      <Award size={14} style={{ color: activeAccent }} />
+                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                        {config.pillarThree}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
 
           <section className="mt-7 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-            <div className="nelsmari-menu-texture relative overflow-hidden rounded-[1.75rem] border border-[#C9BEA5] bg-[#F2EEE3] p-5 text-[#263329] shadow-[0_18px_40px_rgba(49,48,34,0.12)] sm:p-6">
+            <div className="relative overflow-hidden rounded-[1.75rem] border border-[#473023] bg-[#24160F]/95 p-5 text-white shadow-[0_18px_40px_rgba(36,21,14,0.14)] sm:p-6">
               <div
                 className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full blur-3xl"
-                style={{ backgroundColor: `${activeAccent}38` }}
+                style={{ backgroundColor: `${activeAccent}3A` }}
               />
               <div className="relative">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#9A865B]/35 bg-[#E7E0CF] text-[#687455]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E7C488]/25 bg-[#E7C488]/10 text-[#E7C488]">
                       <Award size={23} />
                     </div>
                     <div>
-                      <SectionEyebrow accentColor="#687455">
-                        NELSMARI · Experiencia gastronómica
-                      </SectionEyebrow>
-                      <h2 className="text-lg font-black tracking-tight text-[#263329] sm:text-xl">
-                        Una mesa reservada para disfrutar
+                      <SectionEyebrow accentColor="#E7C488">Beneficios para ti</SectionEyebrow>
+                      <h2 className="font-editorial text-lg font-bold tracking-tight sm:text-xl">
+                        Club de Comensales Frecuentes
                       </h2>
-                      <p className="mt-1 text-xs text-[#626957]">
-                        Tu solicitud de reserva nos permite preparar{' '}
-                        <strong className="text-[#8A7046]">
-                          tu experiencia
+                      <p className="mt-1 text-xs text-[#D2C2B2]">
+                        Acumula{' '}
+                        <strong className="text-[#F2D5A2]">
+                          {config.loyalty.pointsPerDollar} puntos
                         </strong>{' '}
-                        ·{' '}
-                        <strong className="text-[#657B57]">
-                          menú de autor
-                        </strong>{' '}
-                        y disponibilidad{' '}
-                        <strong className="text-[#8A7046]">
-                          confirmadas por el equipo
-                        </strong>
-                        .
+                        por cada dólar de consumo.
                       </p>
                     </div>
                   </div>
 
                   <span
-                    className={`inline-flex items-center rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                    className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
                       isFrequentCustomer
-                        ? 'bg-[#E0AE3E] text-[#24170F]'
-                        : 'border border-[#9C927C]/40 bg-white/65 text-[#58624F]'
+                        ? 'bg-[#E7C488] text-[#24150E]'
+                        : 'border border-white/15 bg-white/10 text-[#F2D5A2]'
                     }`}
                   >
-                    {isFrequentCustomer ? 'Comensal recurrente' : 'Nuevo comensal'} · {projectedVisits}{' '}
-                    {projectedVisits === 1 ? 'experiencia' : 'experiencias'}
+                    {isFrequentCustomer ? 'Comensal Frecuente' : 'Comensal Nuevo'} ·{' '}
+                    {projectedVisits} {projectedVisits === 1 ? 'visita' : 'visitas'}
                   </span>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#727665]">
-                      {config.clientLabel}: {activeClientLabel} · Perfil de cliente ·
-                      Experiencia actual: {cartItems.length} selección(es)
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#CEBEB0]">
+                      {config.clientLabel}: {config.defaultCustomerName} · Consumo:{' '}
+                      {money(projectedSpend)}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="text-4xl font-black tracking-tight text-[#263329] sm:text-5xl">
-                        {previewPoints}
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
+                        {projectedPoints}
                       </span>
-                      <span className="text-sm font-bold text-[#687455]">
-                        puntos proyectados
-                      </span>
-                      <span className="rounded-full border border-[#D8D0BC] bg-white/80 px-2 py-1 text-[10px] font-bold text-[#515C49]">
-                        Saldo actual: {customerPoints} pts
-                      </span>
+                      <span className="text-sm font-bold text-[#E7C488]">puntos</span>
                       {earnedPoints > 0 && (
-                        <span className="rounded-full bg-[#E4F0E4] px-2 py-1 text-[10px] font-bold text-[#245B35]">
-                          +{earnedPoints} en esta selección
-                          {fastReturnBonus > 0
-                            ? ` (+${fastReturnBonus} regreso ≤ ${config.loyalty.fastReturnDays}d)`
-                            : ''}
+                        <span className="rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">
+                          +{earnedPoints} en este pedido
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="sm:text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#687455]">
-                      Meta activa
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#CEBEB0]">
+                      Meta de recompensa
                     </p>
-                    <p className="mt-1 text-xl font-black text-[#8A7046]">{activeRewardGoal} pts</p>
+                    <p className="mt-1 text-xl font-black text-[#F2D5A2]">
+                      {config.loyalty.rewardGoal} pts
+                    </p>
                   </div>
                 </div>
 
@@ -1192,174 +1040,131 @@ export default function App({
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${progressWidth}%`,
-                      background: `linear-gradient(90deg, ${activeAccent} 0%, #E77C2D 55%, #F6D15D 100%)`,
+                      background: `linear-gradient(90deg, ${activeAccent} 0%, #B67A45 55%, #E7C488 100%)`,
                     }}
                   />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold text-[#59634C]">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#CEBEB0]">
                   <span>
-                    {itemCount === 0
-                      ? 'Agrega un menú o experiencia para calcular los puntos de esta compra.'
-                      : unlockedTier
-                        ? `Meta alcanzada: ${activeRewardTitle}`
-                        : `Te faltan ${Math.max(0, activeRewardGoal - previewPoints).toLocaleString('es-EC')} pts · consumo estimado: ${money(Math.ceil(Math.max(0, activeRewardGoal - previewPoints) / Math.max(1, config.loyalty.pointsPerDollar)))}`}
+                    {rewardUnlocked
+                      ? '¡Recompensa desbloqueada!'
+                      : `Te faltan ${Math.max(0, config.loyalty.rewardGoal - projectedPoints)} puntos para tu recompensa`}
                   </span>
                   <span>{Math.round(progressWidth)}% completado</span>
                 </div>
 
-                <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                  {ascendingLadder.map((step) => {
-                    const achieved = previewPoints >= step.pointsRequired;
-                    return (
-                      <div
-                        key={step.id}
-                        className={`rounded-xl border px-3 py-2 text-[10px] ${
-                          achieved
-                            ? 'border-emerald-300 bg-[#E4F0E4] text-[#245B35]'
-                            : 'border-[#D8D0BC] bg-white/75 text-[#59634C]'
-                        }`}
-                      >
-                        <p className="font-black">
-                          {achieved ? '✓ ' : ''}
-                          {step.pointsRequired} pts · -{money(step.discountUsd)}
-                        </p>
-                        <p className="mt-0.5 truncate opacity-90">{step.benefitSummary}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8C79D] bg-[#FFF8E8] p-3">
-                  <div className="flex items-center gap-2.5">
-                    <Gift size={17} className="shrink-0 text-[#8A7046]" />
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7C488]/20 bg-[#E7C488]/[0.08] p-3">
+                  <div className="flex items-center gap-2">
+                    <Gift size={17} className="shrink-0 text-[#E7C488]" />
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#78613A]">
-                        Beneficio disponible (-{activeRewardGoal.toLocaleString('es-EC')} pts → -{money(activeRewardDiscount)} · mín.{' '}
-                        {money(activeRewardMinOrder)})
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7C488]">
+                        Tu próxima recompensa
                       </p>
-                      <p className="mt-0.5 text-xs font-semibold text-[#263329]">
-                        {activeRewardTitle}
-                      </p>
-                      <p className="mt-1 text-[10px] font-medium text-[#59634C]">
-                        {itemCount === 0
-                          ? 'Selecciona un menú o experiencia para activar el cálculo de fidelización.'
-                          : subtotal <= 0
-                            ? 'El negocio debe configurar el precio de este menú para calcular puntos y canjes.'
-                          : !unlockedTier
-                            ? `Llevas ${previewPoints}/${activeRewardGoal} pts proyectados para canjear.`
-                            : !meetsMinOrderForRedeem
-                              ? `Agrega ${money(Number((activeRewardMinOrder - subtotal).toFixed(2)))} más para cumplir el mínimo de ${money(activeRewardMinOrder)}.`
-                              : isRedeemActive
-                                ? `Descuento aplicado: -${money(discountAmount)}. Saldo tras confirmar: ${pointsAfterOrder} pts.`
-                                : `Listo para aplicar: descuenta ${money(potentialDiscountAmount)} y deja tu saldo en ${Math.max(0, previewPoints - activeRewardGoal)} pts.`}
+                      <p className="mt-0.5 text-xs font-semibold text-white">
+                        {config.loyalty.rewardTitle}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    disabled={!canRedeemReward}
+                    disabled={!rewardUnlocked || subtotal <= 0}
                     onClick={() => setRedeemReward((current) => !current)}
                     className={`rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition ${
-                      isRedeemActive
-                        ? 'bg-emerald-600 text-white shadow-lg hover:-translate-y-0.5 hover:bg-emerald-500'
-                        : canRedeemReward
-                          ? 'bg-emerald-500 text-white shadow-lg hover:-translate-y-0.5 hover:bg-emerald-400'
+                      redeemReward
+                        ? 'bg-emerald-500 text-[#102116] hover:bg-emerald-400'
+                        : rewardUnlocked && subtotal > 0
+                          ? 'bg-[#E7C488] text-[#24150E] shadow-lg hover:-translate-y-0.5'
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
-                    {isRedeemActive ? 'Beneficio aplicado' : 'Consultar beneficio'}
+                    {redeemReward ? 'Recompensa aplicada' : 'Canjear recompensa'}
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-3 rounded-[1.75rem] border border-[#EADCCB] bg-white/90 p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col justify-between rounded-[1.75rem] border border-[#E5D7C3] bg-[#FFFDF9]/95 p-5 shadow-[0_12px_32px_rgba(36,21,14,0.08)] backdrop-blur-xs">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2A1D16]">
-                    <CalendarClock size={14} style={{ color: activeAccent }} /> Agenda rápida 24/7
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                    {freeSlotsCount} libres
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#7D6A5C]">
-                  Revisa horarios de la bistró por espacio y toma un hueco disponible.
-                </p>
-
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                  <select
-                    value={bookingChef}
-                    onChange={(e) => setBookingChef(e.target.value)}
-                    aria-label="Seleccionar espacio"
-                    className="w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-2 text-xs font-bold text-[#2A1D16] outline-none focus:border-[#A88B5A]"
-                  >
-                    {config.chefs.map((chef) => (
-                      <option key={chef} value={chef}>
-                        {chef}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    value={bookingDate}
-                    onChange={(e) => setBookingDate(e.target.value)}
-                    aria-label="Seleccionar fecha"
-                    className="w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#2A1D16] outline-none focus:border-[#A88B5A]"
-                  />
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className="flex h-10 w-10 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
+                    >
+                      <MessageCircle size={19} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-[#24160F]">Reserva y pedido rápido</p>
+                      <p className="text-[10px] text-[#7D6655]">
+                        Se arma en vivo con lo que elijas del menú
+                      </p>
+                    </div>
+                  </div>
+                  {itemCount > 0 && (
+                    <span className="rounded-full bg-[#F3E5CE] px-2.5 py-1 text-[10px] font-extrabold text-[#6E4226]">
+                      {itemCount} {itemCount === 1 ? 'ítem' : 'ítems'}
+                    </span>
+                  )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {config.timeSlots247.map((slot) => {
-                    const busy = bookedSlotsForSelection.has(slot);
-                    const selected = bookingTime === slot;
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setBookingTime(slot)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition ${
-                          busy
-                            ? 'cursor-not-allowed bg-rose-100/80 text-rose-400 line-through'
-                            : selected
-                              ? 'text-[#1E140E] shadow-sm'
-                              : 'border border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100'
-                        }`}
-                        style={
-                          !busy && selected ? { backgroundColor: activeAccent } : undefined
-                        }
+                <div className="mt-4 max-h-40 space-y-2 overflow-y-auto pr-1">
+                  {cartItems.length > 0 ? (
+                    cartItems.map(({ item, quantity }) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EDE0CE] bg-[#F7F1E5]/70 px-3 py-2 text-xs"
                       >
-                        {slot}
-                      </button>
-                    );
-                  })}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold text-[#24160F]">
+                            {quantity} × {item.name}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-black text-[#6E4226]">
+                          {money(item.price * quantity)}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-[#DFCEB6] bg-[#F7F1E5]/45 px-3 py-6 text-center text-[11px] text-[#7D6655]">
+                      Selecciona menús, experiencia termal o coctelería para armar tu consulta por
+                      WhatsApp.
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EFE5D8] pt-3">
-                {!isSelectedSlotFree && freeSlotsForSelection.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={selectNextFreeSlot}
-                    className="rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-2 text-[10px] font-extrabold text-[#2A1D16] hover:bg-[#F5EFE6]"
+              <div className="mt-4 border-t border-[#E5D7C3] pt-3.5">
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#7D6655]">Total estimado</span>
+                  <span className="text-base font-black text-[#24160F]">{money(totalToPay)}</span>
+                </div>
+
+                {cartItems.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCartOpen(true)}
+                      className="rounded-xl border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-2.5 text-[11px] font-extrabold text-[#24160F] transition hover:bg-[#EFE4D2]"
+                    >
+                      Revisar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-extrabold shadow-md transition hover:opacity-95"
+                      style={{ backgroundColor: activeAccent, color: accentBtnText }}
+                    >
+                      <Send size={13} /> Enviar WhatsApp
+                    </button>
+                  </div>
+                ) : (
+                  <a
+                    href="#carta"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#22150E] px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:opacity-95"
                   >
-                    Tomar {freeSlotsForSelection[0]}
-                  </button>
+                    Explorar el menú <ChevronRight size={14} />
+                  </a>
                 )}
-                <button
-                  type="button"
-                  disabled={!bookingEnabled || !isSelectedSlotFree}
-                  onClick={handleBookSlotOnly}
-                  className="flex-1 rounded-xl px-3.5 py-2 text-[10px] font-extrabold shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
-                  style={{ backgroundColor: activeAccent, color: accentBtnText }}
-                >
-                  {bookingEnabled
-                    ? isSelectedSlotFree
-                      ? `Apartar hueco ${bookingTime}`
-                      : 'Horario no disponible'
-                    : 'Reservas pausadas'}
-                </button>
               </div>
             </div>
           </section>
@@ -1367,27 +1172,23 @@ export default function App({
           <section id="carta" className="scroll-mt-28 pt-9">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <SectionEyebrow accentColor={activeAccent}>
-                  {config.catalogEyebrow}
-                </SectionEyebrow>
-                <h2 className="text-3xl font-black tracking-[-0.04em] text-[#242820] sm:text-4xl">
+                <SectionEyebrow accentColor={activeAccent}>{config.catalogEyebrow}</SectionEyebrow>
+                <h2 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#24160F] sm:text-4xl">
                   {config.catalogHeading}
                 </h2>
-                <p className="mt-1 text-xs text-[#8B796C] sm:text-sm">
-                  {config.catalogSubtitle}
-                </p>
+                <p className="mt-1 text-xs text-[#7D6655] sm:text-sm">{config.catalogSubtitle}</p>
               </div>
               <div className="relative w-full sm:max-w-xs">
                 <Search
                   size={16}
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9B8778]"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8F7765]"
                 />
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
                   placeholder="Buscar menú o experiencia..."
-                  className="w-full rounded-xl border border-[#E5D8C9] bg-white py-3 pl-11 pr-4 text-xs font-medium text-[#35251D] outline-none transition placeholder:text-[#AD9B8E] focus:border-[#D49A20] focus:ring-4 focus:ring-[#D49A20]/10"
+                  className="w-full rounded-xl border border-[#DFD0BC] bg-[#FFFDF9] py-3 pl-11 pr-4 text-xs font-medium text-[#24160F] outline-none transition placeholder:text-[#A38C79] focus:border-[#6E4226] focus:ring-4 focus:ring-[#6E4226]/10"
                 />
               </div>
             </div>
@@ -1403,7 +1204,7 @@ export default function App({
                     className={`shrink-0 rounded-full border px-4 py-2.5 text-[11px] font-extrabold transition ${
                       isSelected
                         ? 'shadow-lg'
-                        : 'border-[#E7D9C9] bg-white/80 text-[#745F50] hover:border-[#D49A20] hover:text-[#38251C]'
+                        : 'border-[#DFD0BC] bg-[#FFFDF9]/90 text-[#695242] hover:border-[#6E4226] hover:text-[#24160F]'
                     }`}
                     style={
                       isSelected
@@ -1425,12 +1226,12 @@ export default function App({
             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {visibleItems.map((item, index) => {
                 const quantity = cart[item.id] ?? 0;
-                const points = item.price > 0 ? Math.floor(item.price * Math.max(1, config.loyalty.pointsPerDollar)) : 0;
+                const points = Math.floor(item.price * config.loyalty.pointsPerDollar);
                 return (
                   <article
                     key={item.id}
-                    className={`card-in group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-white p-4 shadow-[0_5px_22px_rgba(62,38,22,0.055)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(62,38,22,0.11)] ${
-                      item.available ? 'border-[#EADFD1]' : 'border-[#E6DCD1] opacity-65'
+                    className={`card-in group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-[#FFFDF9]/95 p-4 shadow-[0_5px_22px_rgba(36,21,14,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(36,21,14,0.12)] ${
+                      item.available ? 'border-[#E5D7C3]' : 'border-[#E5D7C3] opacity-65'
                     }`}
                     style={{ animationDelay: `${index * 45}ms` }}
                   >
@@ -1439,13 +1240,13 @@ export default function App({
                       style={{ backgroundColor: `${activeAccent}14` }}
                     />
                     <div className="relative flex items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#302019] to-[#17110E] text-[#F6C95E] shadow-md shadow-[#25150F]/15">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#332016] to-[#1A100A] text-[#E7C488] shadow-md">
                         {renderCategoryIcon(item.category)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {item.tag && (
-                            <span className="rounded-full bg-[#FFF0D2] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#986117]">
+                            <span className="rounded-full bg-[#F3E5CE] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#6E4226]">
                               {item.tag}
                             </span>
                           )}
@@ -1455,36 +1256,36 @@ export default function App({
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1 text-sm font-black leading-5 text-[#2A1D16]">
+                        <h3 className="mt-1 text-sm font-black leading-5 text-[#24160F]">
                           {item.name}
                         </h3>
                       </div>
                     </div>
                     <div className="relative mt-3">
-                      <p className="min-h-[36px] text-[11px] leading-[1.55] text-[#867468]">
+                      <p className="min-h-[36px] text-[11px] leading-[1.55] text-[#7D6655]">
                         {item.description}
                       </p>
                       <div className="mt-4 flex items-end justify-between gap-3">
                         <div>
-                          <p className="text-xl font-black tracking-tight text-[#242820]">
+                          <p className="text-xl font-black tracking-tight text-[#24160F]">
                             {money(item.price)}
                           </p>
-                          <p className="mt-0.5 text-[9px] font-bold text-[#B17A24]">
-                            +{points} {points === 1 ? 'beneficio' : 'beneficios'} estimados
+                          <p className="mt-0.5 text-[9px] font-bold text-[#8A5A36]">
+                            +{points} puntos estimados
                           </p>
                         </div>
                         {item.available &&
                           (quantity > 0 ? (
-                            <div className="flex items-center gap-2 rounded-xl border border-[#E9DCCB] bg-[#FAF5EC] p-1">
+                            <div className="flex items-center gap-2 rounded-xl border border-[#E5D7C3] bg-[#F7F1E5] p-1">
                               <button
                                 type="button"
                                 onClick={() => changeQuantity(item.id, -1)}
                                 aria-label={`Quitar una unidad de ${item.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5A4132] transition hover:bg-white hover:text-[#242820]"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#543724] transition hover:bg-white"
                               >
                                 <Minus size={14} />
                               </button>
-                              <span className="w-4 text-center text-xs font-black text-[#291C16]">
+                              <span className="w-4 text-center text-xs font-black text-[#24160F]">
                                 {quantity}
                               </span>
                               <button
@@ -1501,7 +1302,7 @@ export default function App({
                             <button
                               type="button"
                               onClick={() => changeQuantity(item.id, 1)}
-                              className="inline-flex items-center gap-2 rounded-xl bg-[#251914] px-4 py-3 text-[10px] font-extrabold text-white shadow-md transition hover:-translate-y-0.5"
+                              className="inline-flex items-center gap-2 rounded-xl bg-[#22150E] px-4 py-3 text-[10px] font-extrabold text-white shadow-md transition hover:-translate-y-0.5"
                             >
                               <Plus size={14} /> Agregar
                             </button>
@@ -1512,34 +1313,13 @@ export default function App({
                 );
               })}
             </div>
-
-            {visibleItems.length === 0 && (
-              <div className="mt-4 rounded-2xl border border-dashed border-[#DCCDBB] bg-white/60 px-5 py-12 text-center">
-                <Search className="mx-auto text-[#B79C85]" size={24} />
-                <p className="mt-3 text-sm font-bold text-[#3B2A20]">No encontramos resultados</p>
-                <p className="mt-1 text-xs text-[#8D7B6D]">
-                  Prueba con otro nombre o cambia la categoría.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedCategory('Todos');
-                  }}
-                  className="mt-4 text-xs font-extrabold underline underline-offset-4"
-                  style={{ color: activeAccent }}
-                >
-                  Limpiar búsqueda
-                </button>
-              </div>
-            )}
           </section>
 
           {orderMessage && (
             <div className="mt-7 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm">
               <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
               <div className="flex-1">
-                <p className="text-xs font-extrabold">Estado de la solicitud</p>
+                <p className="text-xs font-extrabold">Actualización en tiempo real</p>
                 <p className="mt-1 text-xs leading-5">{orderMessage}</p>
               </div>
               <button
@@ -1553,251 +1333,73 @@ export default function App({
             </div>
           )}
 
-          {bookings.length > 0 && (
-            <section className="mt-6 space-y-3 rounded-2xl border border-[#E6D8C8] bg-white p-4 shadow-sm">
-              <div>
-                <h2 className="text-sm font-black text-[#2A1D16]">Mis solicitudes de reserva</h2>
-                <p className="mt-1 text-[10px] text-[#77685B]">El equipo de NELSMARI revisará tu solicitud. El pago se coordina después de la confirmación.</p>
-              </div>
-              {bookings.map((bk) => {
-                const paymentMessage = [
-                  `Hola NELSMARI, mi reserva ya fue confirmada. Quiero coordinar el pago.`,
-                  `Nombre: ${bk.clientName}`,
-                  `Fecha: ${bk.date} · Hora: ${bk.timeSlot}`,
-                  `Espacio: ${bk.chef}`,
-                  `Experiencias: ${bk.servicesSummary}`,
-                  `Total por pagar: ${money(bk.totalUsd)}`,
-                ].join('\n');
-                return (
-                  <div key={bk.id} className="min-w-0 rounded-xl border border-[#EEE4D8] bg-[#FBF9F4] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-[#35251D]">{bk.date} · {bk.timeSlot}</p>
-                      <span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${bk.status === 'Confirmada' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
-                        {bk.status}
-                      </span>
-                    </div>
-                    <p className="mt-1 break-words text-[10px] text-[#665548]">{bk.servicesSummary} · {money(bk.totalUsd)}</p>
-                    {bk.status === 'Confirmada' ? (
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(paymentMessage)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-[#245B3D] px-4 py-3 text-xs font-extrabold text-white hover:bg-[#19472F] sm:w-auto"
-                      >
-                        Enviar detalle por WhatsApp para coordinar el pago
-                      </a>
-                    ) : (
-                      <p className="mt-2 text-[10px] font-semibold text-[#8A5A24]">Esperando confirmación del dueño. Aún no realices el pago.</p>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
-          )}
-
-          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#E4D7C8] pt-6 text-center sm:flex-row sm:text-left">
-            <div className="flex items-center gap-2">
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#DFD0BC] pt-6 text-center sm:flex-row sm:text-left">
+            <div className="flex items-center gap-2.5">
               <BrandLogoBadge
                 brandName={config.brandName}
                 logoCandidates={config.logoCandidates}
                 accentColor={activeAccent}
-                size={38}
+                size={40}
               />
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#3A261C]">
+                <p className="text-[10px] font-black uppercase tracking-wider text-[#24160F]">
                   {config.brandName}
                 </p>
-                <p className="text-[10px] text-[#907D6E]">{config.taglineSmallItalic}</p>
+                <p className="text-[10px] text-[#7D6655]">{config.taglineSmallItalic}</p>
               </div>
             </div>
-            <p className="text-[10px] text-[#9A8879]">
-              {config.catalogHeading} · Agenda 24/7 · Club de fidelización
+            <p className="text-[10px] text-[#8F7765]">
+              {config.locationBadge} · {config.catalogEyebrow}
             </p>
           </div>
         </main>
       ) : (
-        <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-4 pb-12 pt-7 sm:px-6 lg:px-8">
-          <div className="mb-6 flex flex-col justify-between gap-3 rounded-[1.5rem] border border-[#E6D8C8] bg-white/90 p-4 shadow-sm sm:flex-row sm:items-end sm:p-5">
+        <main className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-3xl font-black tracking-[-0.04em] text-[#242820] sm:text-4xl">
+              <SectionEyebrow accentColor={activeAccent}>Operación y fidelización</SectionEyebrow>
+              <h1 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#24160F] sm:text-4xl">
                 Centro de gestión
               </h1>
-              <p className="mt-1 text-xs text-[#887568]">
-                {config.clientLabel} activo:{' '}
-                <strong className="rounded-md bg-[#FFF0D4] px-2 py-0.5 text-[#242820]">
-                  {activeClientLabel}
-                </strong>{' '}
-                · {customerPoints} pts · {customerVisits}{' '}
-                {customerVisits === 1 ? 'experiencia' : 'experiencias'} · {money(totalSpend)}
+              <p className="mt-1 text-xs text-[#7D6655]">
+                Control directo de puntos, visitas, consumo, movimientos y disponibilidad del menú.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setMode('client')}
-              className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#241914] px-4 py-3 text-xs font-extrabold text-white transition hover:opacity-90 sm:self-auto"
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#22150E] px-4 py-3 text-xs font-extrabold text-white transition hover:opacity-90 sm:self-auto"
             >
               <Smartphone size={15} /> {config.ownerBackToCatalogLabel}
             </button>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-            <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1">
-              <section className="h-fit min-w-0 rounded-[1.7rem] border-2 border-[#D8C5A7] bg-white p-5 shadow-[0_12px_34px_rgba(62,38,22,0.09)] sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-10 w-10 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
-                    >
-                      <CalendarClock size={19} />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-black text-[#2A1D16]">
-                        Reservas y agenda del restaurante
-                      </h2>
-                      <p className="text-[10px] text-[#85877B]">
-                        <span className="font-bold text-emerald-800">{freeSlotsCount} horarios libres</span> · {bookings.length}{' '}
-                        {bookings.length === 1 ? 'reserva registrada' : 'reservas registradas'}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingEnabled((prev) => !prev)}
-                    className={`rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold transition ${
-                      bookingEnabled
-                        ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                        : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                    }`}
-                  >
-                    {bookingEnabled ? 'Reservas · Demo' : 'Reservas pausadas'}
-                  </button>
-                </div>
-
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <select
-                    value={bookingChef}
-                    onChange={(e) => setBookingChef(e.target.value)}
-                    aria-label="Espacio de reserva"
-                    className="rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-2 text-xs font-bold text-[#2A1D16] outline-none focus:border-[#A88B5A]"
-                  >
-                    {config.chefs.map((chef) => (
-                      <option key={chef} value={chef}>
-                        {chef}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    value={bookingDate}
-                    onChange={(e) => setBookingDate(e.target.value)}
-                    aria-label="Fecha en agenda"
-                    className="rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-2 text-xs font-semibold text-[#2A1D16] outline-none focus:border-[#A88B5A]"
-                  />
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {config.timeSlots247.map((slot) => {
-                    const busy = bookedSlotsForSelection.has(slot);
-                    return (
-                      <span
-                        key={slot}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-extrabold ${
-                          busy
-                            ? 'bg-rose-100 text-rose-800 line-through'
-                            : 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                        }`}
-                      >
-                        {slot} {busy ? '· Ocupado' : '· Libre'}
-                      </span>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 max-h-[520px] space-y-3 overflow-y-auto pr-1">
-                  {bookings.length > 0 ? (
-                    bookings.map((bk) => (
-                      <div
-                        key={bk.id}
-                        className={`rounded-2xl border p-4 text-xs shadow-sm ${bk.status === 'Confirmada' ? 'border-emerald-200 bg-emerald-50/70' : 'border-[#DCC7A7] bg-[#FFF9EF]'}`}
-                      >
-                        <div className="flex items-center justify-between gap-2 font-bold text-[#35251D]">
-                          <span>
-                            {bk.date} · {bk.timeSlot}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
-                              bk.status === 'Confirmada'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-900'
-                            }`}>
-                              {bk.status}
-                            </span>
-                            {bk.status !== 'Confirmada' && (
-                              <button
-                                type="button"
-                                onClick={() => handleConfirmBooking(bk.id)}
-                                className="rounded-md bg-emerald-700 px-2 py-1 text-[9px] font-extrabold text-white hover:bg-emerald-800"
-                              >
-                                Confirmar
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleCancelBooking(bk.id)}
-                              aria-label={`Liberar cita de ${bk.clientName}`}
-                              className="rounded-md px-1.5 py-0.5 text-[9px] font-bold text-rose-700 hover:bg-rose-100"
-                            >
-                              Liberar
-                            </button>
-                          </div>
-                        </div>
-                        <div className="mt-3 rounded-xl border border-[#E8DCCB] bg-white/90 p-3">
-                          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-[#987343]">Pedido para cocina · {bk.chef}</p>
-                          <p className="mt-1 font-extrabold text-[#35251D]">{bk.clientName}</p>
-                          <p className="mt-2 whitespace-normal break-words text-[12px] font-semibold leading-relaxed text-[#49372B]">{bk.servicesSummary}</p>
-                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EEE4D8] pt-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-[#806D5F]">Total de la reserva</span>
-                            <span className="text-base font-black text-[#2A1D16]">{money(bk.totalUsd)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="rounded-xl border border-dashed border-[#DCD5C8] bg-[#FBF9F4] px-3 py-4 text-center text-[11px] text-[#85877B]">
-                      Todos los horarios están libres para agendar.
-                    </p>
-                  )}
-                </div>
-              </section>
-
-              <section className="h-fit rounded-[1.7rem] border border-[#E9DDCF] bg-white p-5 shadow-[0_8px_28px_rgba(62,38,22,0.055)] sm:p-6">
+          <div className="grid gap-5 lg:grid-cols-[0.78fr_1.22fr]">
+            <div className="space-y-5">
+              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl"
-                    style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
-                  >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3E5CE] text-[#6E4226]">
                     <History size={19} />
                   </div>
                   <div>
-                    <h2 className="text-sm font-black text-[#2A1D16]">Movimientos de beneficios</h2>
-                    <p className="text-[10px] text-[#85877B]">
-                      {activeClientLabel} · Consumo: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
+                    <h2 className="text-sm font-black text-[#24160F]">Movimientos de puntos</h2>
+                    <p className="text-[10px] text-[#8F7765]">
+                      Consumo acumulado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
                       <strong>{customerVisits}</strong>
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 max-h-52 space-y-2 overflow-y-auto pr-1">
+                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
                   {transactions.length > 0 ? (
                     transactions.map((tx) => (
                       <div
                         key={tx.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EEE4D8] bg-[#FBF9F4] px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EDE0CE] bg-[#F7F1E5]/65 px-3 py-2 text-xs"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-[#35251D]">{tx.label}</p>
-                          <p className="text-[9px] text-[#9A8777]">{tx.createdAt}</p>
+                          <p className="truncate font-bold text-[#24160F]">{tx.label}</p>
+                          <p className="text-[9px] text-[#7D6655]">{tx.createdAt}</p>
                         </div>
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -1811,57 +1413,294 @@ export default function App({
                       </div>
                     ))
                   ) : (
-                    <p className="rounded-xl border border-dashed border-[#DCD5C8] bg-[#FBF9F4] px-3 py-4 text-center text-[11px] text-[#85877B]">
-                      Todavía no hay movimientos en esta demo.
+                    <p className="rounded-xl border border-dashed border-[#DFCEB6] bg-[#F7F1E5]/40 px-3 py-6 text-center text-[11px] text-[#7D6655]">
+                      Sin movimientos aún. Selecciona una propuesta del menú para ver cómo acumula puntos.
                     </p>
                   )}
                 </div>
               </section>
+            </div>
 
-              <section className="min-w-0 w-full overflow-hidden rounded-[1.7rem] border border-[#E9DDCF] bg-white p-4 shadow-[0_8px_28px_rgba(62,38,22,0.055)] sm:p-6">
+            <div className="space-y-5">
+              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F3E5CE] text-[#6E4226]">
+                      <Award size={21} />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-black text-[#24160F]">
+                        Fidelización, visitas y estado del comensal
+                      </h2>
+                      <p className="text-[10px] text-[#8F7765]">
+                        Asigna visitas/consumo o define si el comensal es Nuevo o Frecuente
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetPointsFromZero}
+                    className="rounded-lg border border-[#D4B179] bg-[#FBF2E1] px-3 py-1.5 text-[10px] font-extrabold text-[#6E4226] transition hover:bg-[#F3E5CE]"
+                  >
+                    Resetear puntos a 0
+                  </button>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/70 p-3">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Estado asignado al comensal actual
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-[#24160F]">
+                      {isFrequentCustomer ? 'Frecuente' : 'Nuevo'} · {customerPoints} pts ·{' '}
+                      {customerVisits} {customerVisits === 1 ? 'visita' : 'visitas'} ·{' '}
+                      {money(totalSpend)}
+                    </p>
+                  </div>
+                  <div className="flex rounded-xl border border-[#DFD0BC] bg-white p-1">
+                    <button
+                      type="button"
+                      onClick={() => setTierOverride('auto')}
+                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
+                        tierOverride === 'auto'
+                          ? 'bg-[#22150E] text-white'
+                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                      }`}
+                    >
+                      Por consumo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTierOverride('frequent')}
+                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
+                        tierOverride === 'frequent'
+                          ? 'bg-[#22150E] text-white'
+                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                      }`}
+                    >
+                      Frecuente
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTierOverride('new')}
+                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
+                        tierOverride === 'new'
+                          ? 'bg-[#22150E] text-white'
+                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                      }`}
+                    >
+                      Nuevo
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleManualPointsAdjust(-10)}
+                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                  >
+                    -10 pts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleManualPointsAdjust(10)}
+                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                  >
+                    +10 pts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleManualPointsAdjust(50)}
+                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                  >
+                    +50 pts
+                  </button>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Visitas registradas del comensal
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={customerVisits}
+                      onChange={(event) =>
+                        setCustomerVisits(Math.max(0, Number(event.target.value) || 0))
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Visitas mínimas para Frecuente
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={config.loyalty.frequentVisitsThreshold}
+                      onChange={(event) =>
+                        updateLoyalty({
+                          frequentVisitsThreshold: Math.max(1, Number(event.target.value) || 1),
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Consumo acumulado del comensal ($)
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="1"
+                      value={totalSpend}
+                      onChange={(event) =>
+                        setTotalSpend(Math.max(0, Number(event.target.value) || 0))
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Consumo mínimo para Frecuente ($)
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="1"
+                      value={config.loyalty.frequentSpendThreshold}
+                      onChange={(event) =>
+                        updateLoyalty({
+                          frequentSpendThreshold: Math.max(0, Number(event.target.value) || 0),
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Puntos actuales del comensal
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={customerPoints}
+                      onChange={(event) =>
+                        setCustomerPoints(Math.max(0, Number(event.target.value) || 0))
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Puntos por cada $1
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={config.loyalty.pointsPerDollar}
+                      onChange={(event) =>
+                        updateLoyalty({
+                          pointsPerDollar: Math.max(1, Number(event.target.value) || 1),
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Meta de puntos
+                    </span>
+                    <input
+                      type="number"
+                      min={10}
+                      value={config.loyalty.rewardGoal}
+                      onChange={(event) =>
+                        updateLoyalty({
+                          rewardGoal: Math.max(10, Number(event.target.value) || 10),
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Valor del descuento ($)
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      value={config.loyalty.rewardDiscount}
+                      onChange={(event) =>
+                        updateLoyalty({
+                          rewardDiscount: Math.max(0, Number(event.target.value) || 0),
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                  <label className="block sm:col-span-2">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                      Nombre de la recompensa
+                    </span>
+                    <input
+                      value={config.loyalty.rewardTitle}
+                      onChange={(event) => updateLoyalty({ rewardTitle: event.target.value })}
+                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-semibold outline-none focus:border-[#6E4226]"
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div
                       className="flex h-11 w-11 items-center justify-center rounded-2xl"
                       style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
                     >
-                      <Utensils size={21} />
+                      <UtensilsCrossed size={21} />
                     </div>
                     <div>
-                      <h2 className="text-base font-black text-[#2A1D16]">
-                        {config.catalogHeading} y disponibilidad
+                      <h2 className="text-base font-black text-[#24160F]">
+                        {config.catalogHeading} en tiempo real
                       </h2>
-                      <p className="text-[10px] text-[#85877B]">
-                        Agrega ítems, edita precios o marca agotados
+                      <p className="text-[10px] text-[#8F7765]">
+                        Edita precios, disponibilidad o agrega nuevas propuestas al instante
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#F8F1E6] px-3 py-1.5 text-[10px] font-extrabold text-[#81674F]">
+                  <span className="rounded-full bg-[#F3E5CE] px-3 py-1.5 text-[10px] font-extrabold text-[#6E4226]">
                     {config.items.length} opciones
                   </span>
                 </div>
 
-                <div className="mt-4 grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl border border-[#EEE4D8] bg-[#FBF9F4] p-3.5 sm:grid-cols-2">
+                <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/55 p-3.5 sm:grid-cols-2">
                   <input
                     value={newItemName}
                     onChange={(e) => setNewItemName(e.target.value)}
                     placeholder="Nombre del nuevo menú o experiencia"
-                    className="w-full min-w-0 rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#A88B5A]"
+                    className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#6E4226]"
                   />
-                  <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <input
                       type="number"
                       min={0}
-                      step="0.5"
+                      step="1"
                       value={newItemPrice}
                       onChange={(e) => setNewItemPrice(e.target.value)}
                       placeholder="Precio ($)"
-                      className="rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#A88B5A]"
+                      className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#6E4226]"
                     />
                     <select
                       value={newItemCategory}
                       onChange={(e) => setNewItemCategory(e.target.value)}
-                      className="rounded-xl border border-[#DCD5C8] bg-white px-2.5 py-2 text-xs font-semibold outline-none focus:border-[#A88B5A]"
+                      className="rounded-xl border border-[#DFD0BC] bg-white px-2.5 py-2 text-xs font-semibold outline-none focus:border-[#6E4226]"
                     >
                       {config.categories
                         .filter((c) => c !== 'Todos')
@@ -1875,46 +1714,47 @@ export default function App({
                   <input
                     value={newItemTag}
                     onChange={(e) => setNewItemTag(e.target.value)}
-                    placeholder="Etiqueta opcional (ej. Favorito)"
-                    className="rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs outline-none focus:border-[#A88B5A]"
+                    placeholder="Etiqueta opcional (ej. Temporada)"
+                    className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs outline-none focus:border-[#6E4226]"
                   />
-                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                  <div className="flex gap-2">
                     <input
                       value={newItemDesc}
                       onChange={(e) => setNewItemDesc(e.target.value)}
                       placeholder="Descripción corta"
-                      className="min-w-0 flex-1 rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs outline-none focus:border-[#A88B5A]"
+                      className="min-w-0 flex-1 rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs outline-none focus:border-[#6E4226]"
                     />
                     <button
                       type="button"
                       onClick={handleAddCatalogItem}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#241914] px-3.5 py-2 text-xs font-extrabold text-white transition hover:opacity-90"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition hover:opacity-95"
+                      style={{ backgroundColor: activeAccent, color: accentBtnText }}
                     >
                       <Plus size={14} /> Añadir
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-5 space-y-2.5">
+                <div className="mt-4 space-y-2.5">
                   {config.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-[#EEE4D8] bg-[#FBF9F4] p-3 sm:flex-row sm:items-center"
+                      className="flex flex-col gap-3 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/60 p-3 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#35251D]">{item.name}</p>
-                        <p className="mt-1 text-[10px] text-[#9A8777]">
+                        <p className="text-xs font-extrabold text-[#24160F]">{item.name}</p>
+                        <p className="mt-0.5 text-[10px] text-[#7D6655]">
                           {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
                           pts
                         </p>
                       </div>
                       <div className="flex items-center justify-between gap-2 sm:justify-end">
-                        <label className="flex items-center gap-1.5 rounded-lg border border-[#DCD5C8] bg-white px-2.5 py-2">
-                          <span className="text-[10px] font-bold text-[#77796D]">$</span>
+                        <label className="flex items-center gap-1.5 rounded-lg border border-[#DFD0BC] bg-white px-2.5 py-2">
+                          <span className="text-[10px] font-bold text-[#7D6655]">$</span>
                           <input
                             type="number"
                             min={0}
-                            step="0.25"
+                            step="1"
                             value={item.price}
                             aria-label={`Precio de ${item.name}`}
                             onChange={(event) =>
@@ -1922,13 +1762,13 @@ export default function App({
                                 price: Math.max(0, Number(event.target.value) || 0),
                               })
                             }
-                            className="w-16 bg-transparent text-xs font-black text-[#35251D] outline-none"
+                            className="w-16 bg-transparent text-xs font-black text-[#24160F] outline-none"
                           />
                         </label>
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, { available: !item.available })}
-                          className={`min-w-[104px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
+                          className={`min-w-[100px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
                             item.available
                               ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                               : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
@@ -1940,7 +1780,7 @@ export default function App({
                           type="button"
                           onClick={() => handleDeleteCatalogItem(item.id)}
                           aria-label={`Eliminar ${item.name}`}
-                          className="rounded-lg border border-[#DCD5C8] bg-white p-2 text-[#6E5A51] transition hover:border-rose-200 hover:text-[#B91C24]"
+                          className="rounded-lg border border-[#DFD0BC] bg-white p-2 text-[#7D6655] transition hover:border-rose-200 hover:text-[#B91C24]"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -1949,276 +1789,57 @@ export default function App({
                   ))}
                 </div>
               </section>
-
-            </div>
-
-            <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
-              <section className="min-w-0 rounded-[1.4rem] border border-[#E9DDCF] bg-white p-4 shadow-[0_5px_20px_rgba(62,38,22,0.045)] sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0D4] text-[#AB711D]">
-                      <Award size={21} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-black text-[#2A1D16]">
-                        Cliente, fidelización y regreso rápido
-                      </h2>
-                      <p className="text-[10px] text-[#85877B]">
-                        Cliente: <strong className="text-[#2A1D16]">{activeClientLabel}</strong> ·
-                        Reglas de puntos, canjes y regreso del comensal
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={resetPointsFromZero}
-                    className="rounded-lg border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-1.5 text-[10px] font-extrabold text-[#35251D] transition hover:bg-[#F5EFE6]"
-                  >
-                    Resetear beneficios a 0
-                  </button>
-                </div>
-
-                <div className="mt-4 rounded-2xl border border-[#EEE4D8] bg-[#FBF9F4] p-3.5">
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Nombre del cliente en el club
-                    </span>
-                    <input
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Nombre del cliente"
-                      className="w-full rounded-xl border border-[#DCD5C8] bg-white px-3.5 py-2.5 text-xs font-bold text-[#2A1D16] outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEE4D8] bg-[#FBF9F4] p-3">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Estado asignado a {activeClientLabel}
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-[#2A1D16]">
-                      {isFrequentCustomer ? 'Frecuente' : 'Nuevo'} · {customerPoints} pts ·{' '}
-                      {customerVisits} {customerVisits === 1 ? 'experiencia' : 'experiencias'} ·{' '}
-                      {money(totalSpend)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(-10)}
-                    className="rounded-lg border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-1.5 text-[10px] font-extrabold text-[#35251D] hover:bg-[#F5EFE6]"
-                  >
-                    -10 pts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(10)}
-                    className="rounded-lg border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-1.5 text-[10px] font-extrabold text-[#35251D] hover:bg-[#F5EFE6]"
-                  >
-                    +10 pts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(50)}
-                    className="rounded-lg border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-1.5 text-[10px] font-extrabold text-[#35251D] hover:bg-[#F5EFE6]"
-                  >
-                    +50 pts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(100)}
-                    className="rounded-lg border border-[#DCD5C8] bg-[#FBF9F4] px-3 py-1.5 text-[10px] font-extrabold text-[#35251D] hover:bg-[#F5EFE6]"
-                  >
-                    +100 pts
-                  </button>
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Ventana regreso rápido (días)
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={config.loyalty.fastReturnDays}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          fastReturnDays: Math.max(1, Number(event.target.value) || 1),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Bono beneficios regreso rápido
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      value={config.loyalty.fastReturnBonusPoints}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          fastReturnBonusPoints: Math.max(0, Number(event.target.value) || 0),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Puntos por cada $1 de consumo
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      step={1}
-                      value={config.loyalty.pointsPerDollar}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          pointsPerDollar: Math.max(1, Math.floor(Number(event.target.value) || 1)),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-Puntos para desbloquear el primer beneficio
-                    </span>
-                    <input
-                      type="number"
-                      min={50}
-                      value={config.loyalty.rewardGoal}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          rewardGoal: Math.max(50, Number(event.target.value) || 50),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-Valor del primer beneficio ($)
-                    </span>
-                    <input
-                      type="number"
-                      min={0.5}
-                      step="0.25"
-                      value={config.loyalty.rewardDiscount}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          rewardDiscount: Math.max(0.5, Number(event.target.value) || 0.5),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-Consumo mínimo para canjear ($)
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      step="0.5"
-                      value={config.loyalty.minOrderForBaseReward}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          minOrderForBaseReward: Math.max(1, Number(event.target.value) || 1),
-                        })
-                      }
-                      className="block w-full min-w-0 max-w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-bold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                  <label className="block sm:col-span-2">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#806D5F]">
-                      Nombre de la experiencia especial base
-                    </span>
-                    <input
-                      value={config.loyalty.rewardTitle}
-                      onChange={(event) => updateLoyalty({ rewardTitle: event.target.value })}
-                      className="w-full rounded-xl border border-[#DCD5C8] bg-[#FBF9F4] px-3.5 py-3 text-xs font-semibold outline-none focus:border-[#A88B5A]"
-                    />
-                  </label>
-                </div>
-                <p className="mt-3 rounded-xl border border-[#D9E2D2] bg-[#F2F6EF] px-3 py-2.5 text-[10px] leading-relaxed text-[#4D6048]">
-                  Regla sugerida: 1 punto por cada $1 pagado. Los beneficios se proyectan al seleccionar productos y se acreditan únicamente cuando el dueño confirma la reserva. El descuento aplicado nunca supera el 10% del subtotal; configura precios y márgenes antes de activar el programa real.
-                </p>
-              </section>
-
-
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7CE95] bg-[#FFF6DF] p-4">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 text-[#515C49]">
-              <AbbaMendBadge />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold">
-                  * DEMO: los beneficios, pedidos y reservas se guardan en este navegador para realizar pruebas.
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-extrabold">
-                  <a
-                    href="https://wa.me/593981833974"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-[#515C49]/40 underline-offset-2 hover:text-[#3E2B0D]"
-                  >
-                    WhatsApp: +593 98 183 3974
-                  </a>
-                  <span className="text-[#9A7635]">Invierte con AbbaMend</span>
-                </div>
-              </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E3C99C] bg-[#FBF2E1] p-4">
+            <div className="flex items-center gap-2 text-[#6E4226]">
+              <Database size={17} />
+              <p className="text-[10px] font-semibold">
+                esta una versión demo, lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 0981833974
+              </p>
             </div>
             <button
               type="button"
               onClick={resetPointsFromZero}
-              className="rounded-lg border border-[#D7BD80] bg-white/70 px-3 py-2 text-[10px] font-extrabold text-[#515C49] transition hover:bg-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D4B179] bg-white/80 px-3 py-2 text-[10px] font-extrabold text-[#6E4226] transition hover:bg-white"
             >
-              Reiniciar todo a 0
+              <Info size={13} /> Reiniciar todo a 0
             </button>
           </div>
         </main>
       )}
 
       {mode === 'client' && itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5D7C5] bg-[#FFFCF7]/95 px-3 py-3 shadow-[0_-12px_38px_rgba(45,28,18,0.13)] backdrop-blur-xl sm:px-6">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DFD0BC] bg-[#FFFDF9]/95 px-3 py-3 shadow-[0_-12px_38px_rgba(36,21,14,0.13)] backdrop-blur-xl sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => setCartOpen(true)}
               className="flex min-w-0 items-center gap-3 text-left"
             >
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#241914] text-[#F5CA5B]">
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#22150E] text-[#E7C488]">
                 <ShoppingBag size={19} />
                 <span
-                  className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#FFFCF7] px-1 text-[9px] font-black"
+                  className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#FFFDF9] px-1 text-[9px] font-black"
                   style={{ backgroundColor: activeAccent, color: accentBtnText }}
                 >
                   {itemCount}
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8F7968]">
-                  Tu pedido · {bookingEnabled ? `${bookingDate} ${bookingTime}` : 'Directo'}
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7D6655]">
+                  Tu selección
                 </p>
-                <p className="truncate text-lg font-black text-[#242820]">{money(totalToPay)}</p>
+                <p className="truncate text-lg font-black text-[#24160F]">{money(totalToPay)}</p>
               </div>
             </button>
             <div className="hidden text-right sm:block">
-              <p className="text-[10px] font-bold text-[#A1762B]">
-                +{earnedPoints} beneficios estimados
+              <p className="text-[10px] font-bold text-[#6E4226]">
+                +{earnedPoints} puntos estimados
               </p>
               {discountAmount > 0 && (
-                <p className="text-[9px] font-bold text-emerald-700">
-                  Beneficio aplicado (-{money(discountAmount)})
-                </p>
+                <p className="text-[9px] text-[#7D6655]">Recompensa aplicada</p>
               )}
             </div>
             <button
@@ -2227,7 +1848,7 @@ Consumo mínimo para canjear ($)
               className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-[11px] font-extrabold shadow-lg transition hover:-translate-y-0.5 sm:px-6"
               style={{ backgroundColor: activeAccent, color: accentBtnText }}
             >
-              Revisar pedido <ChevronRight size={15} />
+              Revisar selección <ChevronRight size={15} />
             </button>
           </div>
         </div>
@@ -2235,7 +1856,7 @@ Consumo mínimo para canjear ($)
 
       {cartOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#170F0C]/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#170E09]/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setCartOpen(false);
           }}
@@ -2244,202 +1865,88 @@ Consumo mínimo para canjear ($)
             role="dialog"
             aria-modal="true"
             aria-labelledby="cart-title"
-            className="card-in flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] bg-[#FFFCF7] shadow-2xl sm:max-h-[90dvh] sm:rounded-[2rem]"
+            className="card-in max-h-[92vh] w-full max-w-xl overflow-hidden rounded-t-[2rem] bg-[#FFFDF9] shadow-2xl sm:rounded-[2rem]"
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-[#E9DDCF] bg-[#FFF3D9] px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-[#E5D7C3] bg-[#22150E] px-5 py-4 text-white sm:px-6">
               <div>
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#9A6B16]">
-                  {config.brandName} · {freeSlotsCount} huecos libres
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#E7C488]">
+                  {config.brandName}
                 </p>
-                <h2 id="cart-title" className="mt-0.5 text-lg font-black text-[#241914]">
-                  Tu reserva y pedido
+                <h2 id="cart-title" className="mt-0.5 text-lg font-black">
+                  Tu selección
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                aria-label="Cerrar carrito"
-                className="rounded-xl bg-[#241914] p-2 text-white transition hover:bg-[#493326]"
+                aria-label="Cerrar selección"
+                className="rounded-xl bg-white/10 p-2 text-white transition hover:bg-white/20"
               >
                 <X size={18} />
               </button>
             </div>
-
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <div className="rounded-2xl border border-[#E6D8C8] bg-[#FBF9F4] p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2A1D16]">
-                    <CalendarClock size={14} style={{ color: activeAccent }} /> Horarios y huecos
-                    disponibles 24/7
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setBookingEnabled((prev) => !prev)}
-                    className={`rounded-full px-2.5 py-1 text-[9px] font-extrabold ${
-                      bookingEnabled
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-[#E9DCCB] text-[#5A4132]'
-                    }`}
-                  >
-                    {bookingEnabled ? 'Incluir turno' : 'Solo consulta'}
-                  </button>
+            <div className="max-h-[55vh] space-y-3 overflow-y-auto p-5 sm:p-6">
+              {cartItems.map(({ item, quantity }) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 rounded-2xl border border-[#E5D7C3] bg-white p-3"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#22150E] text-[#E7C488]">
+                    {renderCategoryIcon(item.category)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-extrabold text-[#24160F]">{item.name}</p>
+                    <p className="mt-1 text-[10px] text-[#7D6655]">{money(item.price)} por unidad</p>
+                  </div>
+                  <div className="flex items-center gap-1 rounded-xl bg-[#F7F1E5] p-1">
+                    <button
+                      type="button"
+                      aria-label="Restar"
+                      onClick={() => changeQuantity(item.id, -1)}
+                      className="rounded-lg p-1.5 text-[#543724] hover:bg-white"
+                    >
+                      <Minus size={13} />
+                    </button>
+                    <span className="w-5 text-center text-xs font-black text-[#24160F]">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Sumar"
+                      onClick={() => changeQuantity(item.id, 1)}
+                      className="rounded-lg p-1.5 hover:bg-white"
+                      style={{ color: activeAccent }}
+                    >
+                      <Plus size={13} />
+                    </button>
+                  </div>
+                  <p className="w-20 text-right text-xs font-black text-[#24160F]">
+                    {money(item.price * quantity)}
+                  </p>
                 </div>
-
-                {bookingEnabled && (
-                  <div className="mt-3 space-y-2.5">
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <label className="block">
-                        <span className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase text-[#806D5F]">
-                          <UserCheck size={11} /> Cliente
-                        </span>
-                        <input
-                          value={customerName}
-                          onChange={(e) => setCustomerName(e.target.value)}
-                          placeholder="Tu nombre"
-                          className="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#A88B5A]"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase text-[#806D5F]">
-                          <Utensils size={11} /> Espacio
-                        </span>
-                        <select
-                          value={bookingChef}
-                          onChange={(e) => setBookingChef(e.target.value)}
-                          className="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#A88B5A]"
-                        >
-                          {config.chefs.map((chef) => (
-                            <option key={chef} value={chef}>
-                              {chef}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase text-[#806D5F]">
-                          <CalendarClock size={11} /> Fecha
-                        </span>
-                        <input
-                          type="date"
-                          value={bookingDate}
-                          onChange={(e) => setBookingDate(e.target.value)}
-                          className="w-full rounded-xl border border-[#DCD5C8] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#A88B5A]"
-                        />
-                      </label>
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between text-[9px] font-bold uppercase text-[#806D5F]">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock size={11} /> Huecos del día ({freeSlotsCount} libres)
-                        </span>
-                        <span>
-                          {isSelectedSlotFree
-                            ? `Hueco ${bookingTime} libre`
-                            : `Hueco ${bookingTime} ocupado`}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {config.timeSlots247.map((slot) => {
-                          const busy = bookedSlotsForSelection.has(slot);
-                          const selected = bookingTime === slot;
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              disabled={busy}
-                              onClick={() => setBookingTime(slot)}
-                              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold transition ${
-                                busy
-                                  ? 'cursor-not-allowed bg-rose-100/80 text-rose-400 line-through'
-                                  : selected
-                                    ? 'text-[#1E140E] shadow-sm'
-                                    : 'border border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100'
-                              }`}
-                              style={
-                                !busy && selected
-                                  ? { backgroundColor: activeAccent }
-                                  : undefined
-                              }
-                            >
-                              {slot} {busy ? '· Ocupado' : ''}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2.5">
-                {cartItems.map(({ item, quantity }) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-3 rounded-2xl border border-[#E7E0D4] bg-white p-3"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#303A30] text-[#D7C49D]">
-                      {renderCategoryIcon(item.category)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-extrabold text-[#35251D]">{item.name}</p>
-                      <p className="mt-1 text-[10px] text-[#85877B]">
-                        {money(item.price)} por unidad
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-xl bg-[#F8F1E7] p-1">
-                      <button
-                        type="button"
-                        aria-label="Restar"
-                        onClick={() => changeQuantity(item.id, -1)}
-                        className="rounded-lg p-1.5 text-[#664B39] hover:bg-white"
-                      >
-                        <Minus size={13} />
-                      </button>
-                      <span className="w-5 text-center text-xs font-black text-[#2B1D16]">
-                        {quantity}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Sumar"
-                        onClick={() => changeQuantity(item.id, 1)}
-                        className="rounded-lg p-1.5 hover:bg-white"
-                        style={{ color: activeAccent }}
-                      >
-                        <Plus size={13} />
-                      </button>
-                    </div>
-                    <p className="w-20 text-right text-xs font-black text-[#303A30]">
-                      {money(item.price * quantity)}
-                    </p>
-                  </div>
-                ))}
-                {cartItems.length === 0 && (
-                  <p className="py-8 text-center text-xs text-[#77796D]">Tu carrito está vacío.</p>
-                )}
-              </div>
+              ))}
+              {cartItems.length === 0 && (
+                <p className="py-8 text-center text-xs text-[#7D6655]">Tu selección está vacía.</p>
+              )}
             </div>
-
-            <div className="shrink-0 border-t border-[#E9DDCF] bg-[#FAF5EC] p-4 sm:p-6">
+            <div className="border-t border-[#E5D7C3] bg-[#F7F1E5] p-5 sm:p-6">
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-[#8B7869]">
+                <div className="flex justify-between text-[#7D6655]">
                   <span>Subtotal</span>
                   <span>{money(subtotal)}</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between font-bold text-emerald-700">
-                    <span>Beneficio de cliente (-{activeRewardGoal} pts)</span>
+                    <span>Recompensa aplicada</span>
                     <span>-{money(discountAmount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-[#E5D7C5] pt-3 text-base font-black text-[#242820]">
-                  <span>Valor por confirmar</span>
+                <div className="flex justify-between border-t border-[#DFD0BC] pt-3 text-base font-black text-[#24160F]">
+                  <span>Total</span>
                   <span>{money(totalToPay)}</span>
                 </div>
-                <p className="text-[10px] font-bold text-[#A1762B]">
-                  {isRedeemActive
-                    ? `Canjearás ${activeRewardGoal} pts (-${money(discountAmount)}) y sumarás +${earnedPoints} pts (saldo estimado: ${pointsAfterOrder} pts).`
-                    : `Tu solicitud será enviada al restaurante${fastReturnBonus > 0 ? ` (+${fastReturnBonus} por regreso ≤ ${config.loyalty.fastReturnDays}d)` : ''} · saldo estimado: ${pointsAfterOrder} pts.`}
+                <p className="text-[10px] font-bold text-[#6E4226]">
+                  Con esta selección sumarías +{earnedPoints} puntos (total: {pointsAfterOrder} pts).
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
@@ -2449,24 +1956,19 @@ Consumo mínimo para canjear ($)
                     setCart({});
                     setRedeemReward(false);
                   }}
-                  className="flex items-center justify-center rounded-xl border border-[#E6D8C8] bg-white px-4 py-3 text-[#8A7160] transition hover:border-rose-200 hover:text-[#B91C24]"
-                  aria-label="Vaciar carrito"
+                  className="flex items-center justify-center rounded-xl border border-[#DFD0BC] bg-white px-4 py-3 text-[#7D6655] transition hover:border-rose-200 hover:text-[#B91C24]"
+                  aria-label="Vaciar selección"
                 >
                   <Trash2 size={16} />
                 </button>
                 <button
                   type="button"
-                  disabled={cartItems.length === 0 || (bookingEnabled && !isSelectedSlotFree)}
+                  disabled={cartItems.length === 0}
                   onClick={handleCheckout}
                   className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
                   style={{ backgroundColor: activeAccent, color: accentBtnText }}
                 >
-                  <Send size={15} />{' '}
-                  {bookingEnabled
-                    ? isSelectedSlotFree
-                      ? `Solicitar reserva · ${bookingTime}`
-                      : 'Horario ocupado'
-                    : 'Solicitar disponibilidad'}
+                  <Send size={15} /> Consultar o reservar por WhatsApp
                 </button>
               </div>
             </div>
