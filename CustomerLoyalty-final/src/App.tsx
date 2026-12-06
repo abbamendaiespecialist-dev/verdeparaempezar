@@ -1239,7 +1239,7 @@ export default function App() {
                     </p>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
-                        {availablePoints}
+                        {availablePoints + earnedPoints}
                       </span>
                       <span className="text-sm font-bold text-[#E7B85B]">puntos</span>
                       {earnedPoints > 0 && (
