@@ -114,7 +114,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   locationBadge: 'Restaurant · Atención en mesa y pedidos',
   defaultAccentColor: '#14532D',
   logoCandidates: [
-    '/verdeparaempezar.png',
+    '/verdeparaempezar.jpeg',
     '/verde-para-empezar.jpg',
     '/verde-para-empezar.jpeg',
     '/verde-para-empezar.webp',
