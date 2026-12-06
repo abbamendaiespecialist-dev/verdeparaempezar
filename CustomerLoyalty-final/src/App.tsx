@@ -1834,328 +1834,327 @@ export default function App() {
             </div>
           </section>
 
-          <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
-            <div className="space-y-5">
-              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
-                    <History size={19} />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-black text-[#10291A]">Movimientos de puntos</h2>
-                    <p className="text-[10px] text-[#788C80]">
-                      Consumo confirmado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
-                      <strong>{customerVisits}</strong>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
-                  {transactions.length > 0 ? (
-                    transactions.map((tx) => (
-                      <div
-                        key={tx.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#ECE2D0] bg-[#FBF5EC]/75 px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-[#10291A]">{tx.label}</p>
-                          <p className="text-[9px] text-[#5B7264]">{tx.createdAt}</p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                            tx.pointsDelta >= 0
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-900'
-                          }`}
-                        >
-                          {tx.pointsDelta >= 0 ? `+${tx.pointsDelta}` : tx.pointsDelta} pts
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
-                      Sin movimientos confirmados aún. Confirma un pedido en cocina para sumar puntos.
-                    </p>
-                  )}
-                </div>
-              </section>
-            </div>
-
-            <div className="space-y-5">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div className="min-w-0 space-y-5">
               {/* Fidelización: solo lo estrictamente necesario + cálculo automático */}
               <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
-                      <Award size={21} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-black text-[#10291A]">
-                        Fidelización y estado automático
-                      </h2>
-                      <p className="text-[10px] text-[#788C80]">
-                        Calculado automáticamente en tiempo real según pedidos confirmados y reglas
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={resetPointsFromZero}
-                    className="rounded-lg border border-[#E2C58E] bg-[#FBF2E1] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710] transition hover:bg-[#F7E9CE]"
-                  >
-                    Resetear puntos a 0
-                  </button>
-                </div>
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
+                                    <Award size={21} />
+                                  </div>
+                                  <div>
+                                    <h2 className="text-base font-black text-[#10291A]">
+                                      Fidelización y estado automático
+                                    </h2>
+                                    <p className="text-[10px] text-[#788C80]">
+                                      Calculado automáticamente en tiempo real según pedidos confirmados y reglas
+                                    </p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={resetPointsFromZero}
+                                  className="rounded-lg border border-[#E2C58E] bg-[#FBF2E1] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710] transition hover:bg-[#F7E9CE]"
+                                >
+                                  Resetear puntos a 0
+                                </button>
+                              </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3.5">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Estado automático en tiempo real
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-[#10291A]">
-                      {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} ·{' '}
-                      {customerPoints} pts · {customerVisits}{' '}
-                      {customerVisits === 1 ? 'visita' : 'visitas'} · {money(totalSpend)}
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                      isFrequentCustomer
-                        ? 'bg-[#E7B85B] text-[#0F2618]'
-                        : 'bg-[#0F2618] text-white'
-                    }`}
-                  >
-                    {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'}
-                  </span>
-                </div>
+                              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3.5">
+                                <div>
+                                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                                    Estado automático en tiempo real
+                                  </p>
+                                  <p className="mt-0.5 text-xs font-bold text-[#10291A]">
+                                    {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} ·{' '}
+                                    {customerPoints} pts · {customerVisits}{' '}
+                                    {customerVisits === 1 ? 'visita' : 'visitas'} · {money(totalSpend)}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                                    isFrequentCustomer
+                                      ? 'bg-[#E7B85B] text-[#0F2618]'
+                                      : 'bg-[#0F2618] text-white'
+                                  }`}
+                                >
+                                  {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'}
+                                </span>
+                              </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Visitas mínimas para Frecuente
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={config.loyalty.frequentVisitsThreshold}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          frequentVisitsThreshold: Math.max(1, Number(event.target.value) || 1),
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Consumo mínimo para Frecuente ($)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      step="1"
-                      value={config.loyalty.frequentSpendThreshold}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          frequentSpendThreshold: Math.max(0, Number(event.target.value) || 0),
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Puntos por cada $1
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={config.loyalty.pointsPerDollar}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          pointsPerDollar: Math.max(1, Number(event.target.value) || 1),
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Meta de puntos
-                    </span>
-                    <input
-                      type="number"
-                      min={250}
-                      value={config.loyalty.rewardGoal}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          rewardGoal: Math.max(250, Number(event.target.value) || 250),
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                </div>
-              </section>
+                              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                <label className="block">
+                                  <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                                    Visitas mínimas para Frecuente
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={config.loyalty.frequentVisitsThreshold}
+                                    onChange={(event) =>
+                                      updateLoyalty({
+                                        frequentVisitsThreshold: Math.max(1, Number(event.target.value) || 1),
+                                      })
+                                    }
+                                    className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                </label>
+                                <label className="block">
+                                  <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                                    Consumo mínimo para Frecuente ($)
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="1"
+                                    value={config.loyalty.frequentSpendThreshold}
+                                    onChange={(event) =>
+                                      updateLoyalty({
+                                        frequentSpendThreshold: Math.max(0, Number(event.target.value) || 0),
+                                      })
+                                    }
+                                    className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                </label>
+                                <label className="block">
+                                  <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                                    Puntos por cada $1
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={config.loyalty.pointsPerDollar}
+                                    onChange={(event) =>
+                                      updateLoyalty({
+                                        pointsPerDollar: Math.max(1, Number(event.target.value) || 1),
+                                      })
+                                    }
+                                    className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                </label>
+                                <label className="block">
+                                  <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                                    Meta de puntos
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={250}
+                                    value={config.loyalty.rewardGoal}
+                                    onChange={(event) =>
+                                      updateLoyalty({
+                                        rewardGoal: Math.max(250, Number(event.target.value) || 250),
+                                      })
+                                    }
+                                    className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                </label>
+                              </div>
+                            </section>
+            </div>
+            <div className="min-w-0 space-y-5">
+              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
+                                  <History size={19} />
+                                </div>
+                                <div>
+                                  <h2 className="text-sm font-black text-[#10291A]">Movimientos de puntos</h2>
+                                  <p className="text-[10px] text-[#788C80]">
+                                    Consumo confirmado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
+                                    <strong>{customerVisits}</strong>
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+                                {transactions.length > 0 ? (
+                                  transactions.map((tx) => (
+                                    <div
+                                      key={tx.id}
+                                      className="flex items-center justify-between gap-2 rounded-xl border border-[#ECE2D0] bg-[#FBF5EC]/75 px-3 py-2 text-xs"
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <p className="truncate font-bold text-[#10291A]">{tx.label}</p>
+                                        <p className="text-[9px] text-[#5B7264]">{tx.createdAt}</p>
+                                      </div>
+                                      <span
+                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                                          tx.pointsDelta >= 0
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : 'bg-amber-100 text-amber-900'
+                                        }`}
+                                      >
+                                        {tx.pointsDelta >= 0 ? `+${tx.pointsDelta}` : tx.pointsDelta} pts
+                                      </span>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
+                                    Sin movimientos confirmados aún. Confirma un pedido en cocina para sumar puntos.
+                                  </p>
+                                )}
+                              </div>
+                            </section>
 
               <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
-                    >
-                      <UtensilsCrossed size={21} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-black text-[#10291A]">
-                        {config.catalogHeading} y stock en tiempo real
-                      </h2>
-                      <p className="text-[10px] text-[#788C80]">
-                        Ajusta stock, precios, disponibilidad o agrega nuevos ítems
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-[#F7E9CE] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710]">
-                    {config.items.length} opciones
-                  </span>
-                </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-3">
+                                  <div
+                                    className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                                    style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
+                                  >
+                                    <UtensilsCrossed size={21} />
+                                  </div>
+                                  <div>
+                                    <h2 className="text-base font-black text-[#10291A]">
+                                      {config.catalogHeading} y disponibilidad
+                                    </h2>
+                                    <p className="text-[10px] text-[#788C80]">
+                                      Agrega platos, edita precios, ajusta existencias o marca agotados
+                                    </p>
+                                  </div>
+                                </div>
+                                <span className="rounded-full bg-[#F7E9CE] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710]">
+                                  {config.items.length} opciones
+                                </span>
+                              </div>
 
-                <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/65 p-3.5 sm:grid-cols-2">
-                  <input
-                    value={newItemName}
-                    onChange={(e) => setNewItemName(e.target.value)}
-                    placeholder="Nombre del nuevo plato o bebida"
-                    className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
-                  />
-                  <div className="grid grid-cols-3 gap-2">
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.25"
-                      value={newItemPrice}
-                      onChange={(e) => setNewItemPrice(e.target.value)}
-                      placeholder="Precio ($)"
-                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      value={newItemStock}
-                      onChange={(e) => setNewItemStock(e.target.value)}
-                      placeholder="Stock"
-                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                    <select
-                      value={newItemCategory}
-                      onChange={(e) => setNewItemCategory(e.target.value)}
-                      className="rounded-xl border border-[#D8C8AE] bg-white px-2 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
-                    >
-                      {config.categories
-                        .filter((c) => c !== 'Todos')
-                        .map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <input
-                    value={newItemTag}
-                    onChange={(e) => setNewItemTag(e.target.value)}
-                    placeholder="Etiqueta opcional (ej. Nuevo)"
-                    className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
-                  />
-                  <div className="flex gap-2">
-                    <input
-                      value={newItemDesc}
-                      onChange={(e) => setNewItemDesc(e.target.value)}
-                      placeholder="Descripción corta"
-                      className="min-w-0 flex-1 rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddCatalogItem}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition hover:opacity-95"
-                      style={{ backgroundColor: activeAccent, color: accentBtnText }}
-                    >
-                      <Plus size={14} /> Añadir
-                    </button>
-                  </div>
-                </div>
+                              <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/65 p-3.5 sm:grid-cols-2">
+                                <input
+                                  value={newItemName}
+                                  onChange={(e) => setNewItemName(e.target.value)}
+                                  placeholder="Nombre del nuevo plato o bebida"
+                                  className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
+                                />
+                                <div className="grid grid-cols-3 gap-2">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    step="0.25"
+                                    value={newItemPrice}
+                                    onChange={(e) => setNewItemPrice(e.target.value)}
+                                    placeholder="Precio ($)"
+                                    className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={newItemStock}
+                                    onChange={(e) => setNewItemStock(e.target.value)}
+                                    placeholder="Stock"
+                                    className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
+                                  />
+                                  <select
+                                    value={newItemCategory}
+                                    onChange={(e) => setNewItemCategory(e.target.value)}
+                                    className="rounded-xl border border-[#D8C8AE] bg-white px-2 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
+                                  >
+                                    {config.categories
+                                      .filter((c) => c !== 'Todos')
+                                      .map((cat) => (
+                                        <option key={cat} value={cat}>
+                                          {cat}
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                                <input
+                                  value={newItemTag}
+                                  onChange={(e) => setNewItemTag(e.target.value)}
+                                  placeholder="Etiqueta opcional (ej. Nuevo)"
+                                  className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
+                                />
+                                <div className="flex gap-2">
+                                  <input
+                                    value={newItemDesc}
+                                    onChange={(e) => setNewItemDesc(e.target.value)}
+                                    placeholder="Descripción corta"
+                                    className="min-w-0 flex-1 rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={handleAddCatalogItem}
+                                    className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition hover:opacity-95"
+                                    style={{ backgroundColor: activeAccent, color: accentBtnText }}
+                                  >
+                                    <Plus size={14} /> Añadir
+                                  </button>
+                                </div>
+                              </div>
 
-                <div className="mt-4 space-y-2.5">
-                  {config.items.map((item) => {
-                    const isReady = item.available && item.stock > 0;
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-col gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/70 p-3 sm:flex-row sm:items-center"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
-                          <p className="mt-0.5 text-[10px] text-[#5B7264]">
-                            {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
-                            pts
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                          <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
-                            <span className="text-[10px] font-bold text-[#5B7264]">Stock</span>
-                            <input
-                              type="number"
-                              min={0}
-                              value={item.stock}
-                              aria-label={`Stock de ${item.name}`}
-                              onChange={(event) =>
-                                updateItem(item.id, {
-                                  stock: Math.max(0, Math.floor(Number(event.target.value) || 0)),
-                                })
-                              }
-                              className="w-12 bg-transparent text-xs font-black text-[#10291A] outline-none"
-                            />
-                          </label>
-                          <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
-                            <span className="text-[10px] font-bold text-[#5B7264]">$</span>
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.25"
-                              value={item.price}
-                              aria-label={`Precio de ${item.name}`}
-                              onChange={(event) =>
-                                updateItem(item.id, {
-                                  price: Math.max(0, Number(event.target.value) || 0),
-                                })
-                              }
-                              className="w-14 bg-transparent text-xs font-black text-[#10291A] outline-none"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => updateItem(item.id, { available: !item.available })}
-                            className={`min-w-[96px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
-                              isReady
-                                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                                : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                            }`}
-                          >
-                            {isReady ? 'Disponible' : 'Agotado'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteCatalogItem(item.id)}
-                            aria-label={`Eliminar ${item.name}`}
-                            className="rounded-lg border border-[#D8C8AE] bg-white p-2 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                              <div className="mt-4 space-y-2.5">
+                                {config.items.map((item) => {
+                                  const isReady = item.available && item.stock > 0;
+                                  return (
+                                    <div
+                                      key={item.id}
+                                      className="flex flex-col gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/70 p-3 sm:flex-row sm:items-center"
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
+                                        <p className="mt-0.5 text-[10px] text-[#5B7264]">
+                                          {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
+                                          pts
+                                        </p>
+                                      </div>
+                                      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                                        <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
+                                          <span className="text-[10px] font-bold text-[#5B7264]">Stock</span>
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            value={item.stock}
+                                            aria-label={`Stock de ${item.name}`}
+                                            onChange={(event) =>
+                                              updateItem(item.id, {
+                                                stock: Math.max(0, Math.floor(Number(event.target.value) || 0)),
+                                              })
+                                            }
+                                            className="w-12 bg-transparent text-xs font-black text-[#10291A] outline-none"
+                                          />
+                                        </label>
+                                        <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
+                                          <span className="text-[10px] font-bold text-[#5B7264]">$</span>
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            step="0.25"
+                                            value={item.price}
+                                            aria-label={`Precio de ${item.name}`}
+                                            onChange={(event) =>
+                                              updateItem(item.id, {
+                                                price: Math.max(0, Number(event.target.value) || 0),
+                                              })
+                                            }
+                                            className="w-14 bg-transparent text-xs font-black text-[#10291A] outline-none"
+                                          />
+                                        </label>
+                                        <button
+                                          type="button"
+                                          onClick={() => updateItem(item.id, { available: !item.available })}
+                                          className={`min-w-[96px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
+                                            isReady
+                                              ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                              : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
+                                          }`}
+                                        >
+                                          {isReady ? 'Disponible' : 'Agotado'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteCatalogItem(item.id)}
+                                          aria-label={`Eliminar ${item.name}`}
+                                          className="rounded-lg border border-[#D8C8AE] bg-white p-2 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </section>
             </div>
           </div>
 
