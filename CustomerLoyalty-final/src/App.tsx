@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  AlertTriangle,
   Award,
   Check,
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
+  ChefHat,
   Coffee,
   Database,
   Gift,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 
 type ViewMode = 'client' | 'owner';
-type OrderStatus = 'pending' | 'confirmed';
+type KitchenStatus = 'pending_kitchen' | 'confirmed_kitchen';
 
 interface CatalogItem {
   id: string;
@@ -34,6 +35,7 @@ interface CatalogItem {
   price: number;
   category: string;
   tag?: string;
+  stock: number;
   available: boolean;
 }
 
@@ -52,19 +54,29 @@ interface PointTransaction {
   label: string;
   pointsDelta: number;
   amountUsd: number;
-  kind: 'purchase' | 'redeem' | 'manual' | 'reset';
+  kind: 'purchase' | 'redeem' | 'reset';
 }
 
-interface ConsumptionOrder {
+interface OrderLineItem {
+  itemId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+interface KitchenOrder {
   id: string;
   createdAt: string;
   customerName: string;
-  itemsSummary: string;
+  lines: OrderLineItem[];
   itemCount: number;
-  amountUsd: number;
+  subtotalUsd: number;
+  discountUsd: number;
+  totalUsd: number;
   earnedPoints: number;
   redeemedPoints: number;
-  status: OrderStatus;
+  status: KitchenStatus;
+  whatsappSent: boolean;
 }
 
 interface BrandConfig {
@@ -101,7 +113,7 @@ interface RealtimeSyncAdapter {
   onSyncSnapshot?: (payload: {
     items?: CatalogItem[];
     loyalty?: LoyaltySettings;
-    orders?: ConsumptionOrder[];
+    orders?: KitchenOrder[];
     customerPoints?: number;
     customerVisits?: number;
     totalSpend?: number;
@@ -123,7 +135,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   catalogEyebrow: 'Desayunos · Especialidades de la casa · Bebidas',
   catalogHeading: 'Menú y especialidades',
   catalogSubtitle:
-    'Preparaciones frescas del día con ingredientes seleccionados. Consulta disponibilidad y acumula puntos en cada visita.',
+    'Preparaciones frescas del día con ingredientes seleccionados. Consulta stock y acumula puntos en cada visita.',
   ownerBackToCatalogLabel: 'Volver a la carta',
   subtitle:
     'Propuestas frescas, desayunos, platos de la casa y bebidas preparadas al momento con el sello de Verde para empezar.',
@@ -165,6 +177,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
       price: 5.5,
       category: 'Desayunos y verdes',
       tag: 'Favorito',
+      stock: 15,
       available: true,
     },
     {
@@ -175,6 +188,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
       price: 7.5,
       category: 'Desayunos y verdes',
       tag: 'Mañanas',
+      stock: 12,
       available: true,
     },
     {
@@ -185,6 +199,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
       price: 11,
       category: 'Platos de la casa',
       tag: 'Especialidad',
+      stock: 10,
       available: true,
     },
     {
@@ -194,6 +209,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
         'Bebida natural recién preparada para acompañar tus comidas a cualquier hora.',
       price: 2.5,
       category: 'Bebidas naturales',
+      stock: 25,
       available: true,
     },
   ],
@@ -544,12 +560,16 @@ export default function App({
   const [customerVisits, setCustomerVisits] = useState<number>(0);
   const [totalSpend, setTotalSpend] = useState<number>(0);
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
-  const [orders, setOrders] = useState<ConsumptionOrder[]>([]);
+  const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [redeemReward, setRedeemReward] = useState(false);
-  const [orderMessage, setOrderMessage] = useState('');
+  const [statusNotice, setStatusNotice] = useState<{
+    type: 'info' | 'error';
+    text: string;
+  } | null>(null);
 
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('5.5');
+  const [newItemStock, setNewItemStock] = useState('10');
   const [newItemCategory, setNewItemCategory] = useState<string>('Desayunos y verdes');
   const [newItemTag, setNewItemTag] = useState('');
   const [newItemDesc, setNewItemDesc] = useState('');
@@ -575,9 +595,15 @@ export default function App({
       Object.entries(cart)
         .map(([id, quantity]) => {
           const item = config.items.find((entry) => entry.id === id);
-          return item && quantity > 0 && item.available ? { item, quantity } : null;
+          const effectiveMax = item ? Math.max(0, item.stock) : 0;
+          return item && quantity > 0 && item.available && effectiveMax > 0
+            ? { item, quantity: Math.min(quantity, effectiveMax) }
+            : null;
         })
-        .filter((entry): entry is { item: CatalogItem; quantity: number } => entry !== null),
+        .filter(
+          (entry): entry is { item: CatalogItem; quantity: number } =>
+            entry !== null && entry.quantity > 0
+        ),
     [cart, config.items]
   );
 
@@ -588,7 +614,6 @@ export default function App({
   const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
   const projectedSpend = Number((totalSpend + subtotal).toFixed(2));
 
-  // Evaluación automática en tiempo real según visitas, consumo acumulado o meta de puntos
   const isFrequentCustomer = useMemo(() => {
     const meetsVisits = customerVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold);
     const meetsSpend = totalSpend >= Math.max(0, config.loyalty.frequentSpendThreshold);
@@ -658,10 +683,19 @@ export default function App({
   const updateItem = (itemId: string, updates: Partial<CatalogItem>) => {
     setConfig((current) => ({
       ...current,
-      items: current.items.map((item) => (item.id === itemId ? { ...item, ...updates } : item)),
+      items: current.items.map((item) => {
+        if (item.id !== itemId) return item;
+        const merged = { ...item, ...updates };
+        const nextStock = Math.max(0, Number(merged.stock) || 0);
+        return {
+          ...merged,
+          stock: nextStock,
+          available: updates.available !== undefined ? updates.available : nextStock > 0,
+        };
+      }),
     }));
 
-    if (updates.available === false) {
+    if (updates.available === false || updates.stock === 0) {
       setCart((prev) => {
         if (!prev[itemId]) return prev;
         const next = { ...prev };
@@ -674,6 +708,7 @@ export default function App({
   const handleAddCatalogItem = () => {
     const cleanName = newItemName.trim();
     const parsedPrice = Math.max(0, Number(newItemPrice) || 0);
+    const parsedStock = Math.max(0, Math.floor(Number(newItemStock) || 0));
     if (!cleanName) return;
 
     const newItem: CatalogItem = {
@@ -685,7 +720,8 @@ export default function App({
       price: parsedPrice,
       category: newItemCategory,
       tag: newItemTag.trim() || undefined,
-      available: true,
+      stock: parsedStock,
+      available: parsedStock > 0,
     };
 
     setConfig((current) => ({
@@ -695,6 +731,7 @@ export default function App({
 
     setNewItemName('');
     setNewItemPrice('5.5');
+    setNewItemStock('10');
     setNewItemTag('');
     setNewItemDesc('');
   };
@@ -720,19 +757,18 @@ export default function App({
   const pointsAfterOrder =
     rewardUnlocked && redeemReward ? projectedPoints - rewardGoal : projectedPoints;
 
-  const buildWhatsappUrl = (activeClientName: string) => {
+  const buildOrderWhatsappUrl = (order: KitchenOrder) => {
     const phone = config.whatsappPhone.replace(/\D/g, '');
-    const orderLines = cartItems.map(
-      ({ item, quantity }) => `• ${quantity} x ${item.name} — ${money(item.price * quantity)}`
+    const orderLines = order.lines.map(
+      (line) => `• ${line.quantity} x ${line.name} — ${money(line.unitPrice * line.quantity)}`
     );
     const message = [
-      `Hola ${config.brandName}, soy ${activeClientName} y quisiera realizar este pedido:`,
+      `Hola ${config.brandName}, pedido confirmado en cocina (${order.id.slice(-4).toUpperCase()}) para ${order.customerName}:`,
       ...orderLines,
-      `Subtotal: ${money(subtotal)}`,
-      ...(discountAmount > 0 ? [`Recompensa aplicada: -${money(discountAmount)}`] : []),
-      `Total: ${money(totalToPay)}`,
-      `Puntos estimados: +${earnedPoints}`,
-      `Saldo proyectado: ${pointsAfterOrder} pts`,
+      `Subtotal: ${money(order.subtotalUsd)}`,
+      ...(order.discountUsd > 0 ? [`Recompensa aplicada: -${money(order.discountUsd)}`] : []),
+      `Total: ${money(order.totalUsd)}`,
+      `Puntos ganados: +${order.earnedPoints}`,
     ].join('\n');
 
     return phone.length >= 8
@@ -742,11 +778,19 @@ export default function App({
 
   const changeQuantity = (itemId: string, change: number) => {
     const target = config.items.find((entry) => entry.id === itemId);
-    if (change > 0 && target && !target.available) return;
+    if (!target) return;
+    if (change > 0 && (!target.available || target.stock <= 0)) {
+      setStatusNotice({
+        type: 'error',
+        text: `"${target.name}" no tiene stock disponible en este momento.`,
+      });
+      return;
+    }
 
-    setOrderMessage('');
+    setStatusNotice(null);
     setCart((prev) => {
-      const nextQuantity = (prev[itemId] ?? 0) + change;
+      const currentQty = prev[itemId] ?? 0;
+      const nextQuantity = Math.min(target.stock, currentQty + change);
       const next = { ...prev };
       if (nextQuantity <= 0) delete next[itemId];
       else next[itemId] = nextQuantity;
@@ -754,11 +798,94 @@ export default function App({
     });
   };
 
-  const applyConfirmedOrderToAccount = (order: ConsumptionOrder) => {
-    const netDelta = order.earnedPoints - order.redeemedPoints;
+  const handleSendToKitchen = () => {
+    if (cartItems.length === 0) return;
+
+    const activeClientName = customerName.trim() || config.defaultCustomerName;
+    const didRedeem = rewardUnlocked && redeemReward;
+
+    const createdOrder: KitchenOrder = {
+      id: `ord-${Date.now()}`,
+      createdAt: nowTimeLabel(),
+      customerName: activeClientName,
+      lines: cartItems.map(({ item, quantity }) => ({
+        itemId: item.id,
+        name: item.name,
+        quantity,
+        unitPrice: item.price,
+      })),
+      itemCount,
+      subtotalUsd: subtotal,
+      discountUsd: discountAmount,
+      totalUsd: totalToPay,
+      earnedPoints,
+      redeemedPoints: didRedeem ? rewardGoal : 0,
+      status: 'pending_kitchen',
+      whatsappSent: false,
+    };
+
+    setOrders((prev) => [createdOrder, ...prev]);
+    setRedeemReward(false);
+    setCart({});
+    setCartOpen(false);
+    setStatusNotice({
+      type: 'info',
+      text: `Pedido enviado a Cocina (${money(totalToPay)}). Debe confirmarse en Cocina según stock antes de enviarse a WhatsApp.`,
+    });
+  };
+
+  const getStockIssuesForOrder = (order: KitchenOrder): string[] => {
+    const issues: string[] = [];
+    for (const line of order.lines) {
+      const catalogEntry = config.items.find((i) => i.id === line.itemId);
+      if (!catalogEntry || !catalogEntry.available) {
+        issues.push(`${line.name} no está disponible`);
+      } else if (catalogEntry.stock < line.quantity) {
+        issues.push(
+          `${line.name}: solicita ${line.quantity}, stock disponible ${catalogEntry.stock}`
+        );
+      }
+    }
+    return issues;
+  };
+
+  const handleConfirmInKitchen = (orderId: string) => {
+    const target = orders.find((o) => o.id === orderId);
+    if (!target || target.status === 'confirmed_kitchen') return;
+
+    const stockIssues = getStockIssuesForOrder(target);
+    if (stockIssues.length > 0) {
+      setStatusNotice({
+        type: 'error',
+        text: `No se puede confirmar en cocina por stock insuficiente: ${stockIssues.join('; ')}.`,
+      });
+      return;
+    }
+
+    // Descontar stock de cada ítem confirmado
+    setConfig((current) => ({
+      ...current,
+      items: current.items.map((item) => {
+        const line = target.lines.find((l) => l.itemId === item.id);
+        if (!line) return item;
+        const remainingStock = Math.max(0, item.stock - line.quantity);
+        return {
+          ...item,
+          stock: remainingStock,
+          available: remainingStock > 0 ? item.available : false,
+        };
+      }),
+    }));
+
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: 'confirmed_kitchen' } : o))
+    );
+
+    // Asignar consumo, visita, puntos y movimientos automáticamente en tiempo real
+    const netDelta = target.earnedPoints - target.redeemedPoints;
     const nextPoints = Math.max(0, customerPoints + netDelta);
     const nextVisits = customerVisits + 1;
-    const nextSpend = Number((totalSpend + order.amountUsd).toFixed(2));
+    const nextSpend = Number((totalSpend + target.totalUsd).toFixed(2));
     const becomesFrequent =
       nextVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold) ||
       nextSpend >= Math.max(0, config.loyalty.frequentSpendThreshold) ||
@@ -766,20 +893,20 @@ export default function App({
 
     const newEntries: PointTransaction[] = [
       {
-        id: `tx-${order.id}-1`,
+        id: `tx-${target.id}-1`,
         createdAt: nowTimeLabel(),
-        label: `Orden ${order.id.slice(-4).toUpperCase()} (${order.customerName}) · ${money(order.amountUsd)}`,
-        pointsDelta: order.earnedPoints,
-        amountUsd: order.amountUsd,
+        label: `Cocina confirmada #${target.id.slice(-4).toUpperCase()} (${target.customerName}) · ${money(target.totalUsd)}`,
+        pointsDelta: target.earnedPoints,
+        amountUsd: target.totalUsd,
         kind: 'purchase',
       },
-      ...(order.redeemedPoints > 0
+      ...(target.redeemedPoints > 0
         ? [
             {
-              id: `tx-${order.id}-2`,
+              id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
               label: `Canje: ${config.loyalty.rewardTitle}`,
-              pointsDelta: -order.redeemedPoints,
+              pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
             },
@@ -792,80 +919,24 @@ export default function App({
     setTotalSpend(nextSpend);
     setTransactions((prev) => [...newEntries, ...prev]);
 
-    return {
-      nextPoints,
-      nextSpend,
-      nextVisits,
-      tierLabel: becomesFrequent ? 'Cliente Frecuente' : 'Cliente Nuevo',
-    };
+    setStatusNotice({
+      type: 'info',
+      text: `Orden #${target.id.slice(-4).toUpperCase()} confirmada en cocina y stock descontado. Consumo ${money(nextSpend)}, ${nextPoints} pts · ${becomesFrequent ? 'Cliente Frecuente' : 'Cliente Nuevo'}. Ya puedes enviarla a WhatsApp.`,
+    });
   };
 
-  const handleConfirmOrder = (orderId: string) => {
+  const handleSendConfirmedOrderWhatsapp = (orderId: string) => {
     const target = orders.find((o) => o.id === orderId);
-    if (!target || target.status === 'confirmed') return;
+    if (!target || target.status !== 'confirmed_kitchen') return;
 
+    const url = buildOrderWhatsappUrl(target);
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: 'confirmed' } : o))
+      prev.map((o) => (o.id === orderId ? { ...o, whatsappSent: true } : o))
     );
-    const summary = applyConfirmedOrderToAccount(target);
-    setOrderMessage(
-      `Orden ${orderId.slice(-4).toUpperCase()} confirmada: consumo total ${money(summary.nextSpend)}, ${summary.nextPoints} pts y estado automático "${summary.tierLabel}".`
-    );
-  };
-
-  const handleCheckout = () => {
-    if (cartItems.length === 0) return;
-
-    const activeClientName = customerName.trim() || config.defaultCustomerName;
-    const didRedeem = rewardUnlocked && redeemReward;
-    const whatsappUrl = buildWhatsappUrl(activeClientName);
-
-    const createdOrder: ConsumptionOrder = {
-      id: `ord-${Date.now()}`,
-      createdAt: nowTimeLabel(),
-      customerName: activeClientName,
-      itemsSummary: cartItems
-        .map(({ item, quantity }) => `${quantity}× ${item.name}`)
-        .join(', '),
-      itemCount,
-      amountUsd: totalToPay,
-      earnedPoints,
-      redeemedPoints: didRedeem ? rewardGoal : 0,
-      status: 'pending',
-    };
-
-    setOrders((prev) => [createdOrder, ...prev]);
-    setRedeemReward(false);
-    setCart({});
-    setCartOpen(false);
-
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    setOrderMessage(
-      `Orden enviada (${money(totalToPay)} · +${earnedPoints} pts). Ya aparece en el Centro de gestión para confirmar el consumo en tiempo real.`
-    );
-  };
-
-  const handleManualPointsAdjust = (delta: number) => {
-    setCustomerPoints((prev) => {
-      const next = Math.max(0, prev + delta);
-      const appliedDelta = next - prev;
-      if (appliedDelta !== 0) {
-        setTransactions((txs) => [
-          {
-            id: `tx-man-${Date.now()}`,
-            createdAt: nowTimeLabel(),
-            label:
-              appliedDelta > 0
-                ? 'Ajuste manual en gestión (+puntos)'
-                : 'Descuento manual en gestión (-puntos)',
-            pointsDelta: appliedDelta,
-            amountUsd: 0,
-            kind: 'manual',
-          },
-          ...txs,
-        ]);
-      }
-      return next;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setStatusNotice({
+      type: 'info',
+      text: `Orden #${target.id.slice(-4).toUpperCase()} enviada a WhatsApp.`,
     });
   };
 
@@ -878,7 +949,10 @@ export default function App({
     setRedeemReward(false);
     setCart({});
     setCartOpen(false);
-    setOrderMessage('Sistema de órdenes, puntos y consumo reiniciado a 0.');
+    setStatusNotice({
+      type: 'info',
+      text: 'Órdenes de cocina, puntos, visitas y consumo reiniciados a 0.',
+    });
     setSelectedCategory('Todos');
     setSearchTerm('');
   };
@@ -891,7 +965,7 @@ export default function App({
     return <UtensilsCrossed size={20} />;
   };
 
-  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+  const pendingKitchenCount = orders.filter((o) => o.status === 'pending_kitchen').length;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FBF5EC] pb-28 text-[#10291A] selection:bg-[#C88A1E]/30 selection:text-[#10291A]">
@@ -965,9 +1039,9 @@ export default function App({
                 <SlidersHorizontal size={14} />
                 <span className="hidden sm:inline">Centro de gestión</span>
                 <span className="sm:hidden">Gestión</span>
-                {pendingOrdersCount > 0 && (
+                {pendingKitchenCount > 0 && (
                   <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-300 px-1 text-[9px] font-black text-[#0F2618]">
-                    {pendingOrdersCount}
+                    {pendingKitchenCount}
                   </span>
                 )}
               </button>
@@ -1096,7 +1170,7 @@ export default function App({
                         <strong className="text-[#F3CE7E]">
                           {config.loyalty.pointsPerDollar} puntos
                         </strong>{' '}
-                        por cada dólar de consumo.
+                        por cada dólar confirmado en cocina.
                       </p>
                     </div>
                   </div>
@@ -1200,9 +1274,9 @@ export default function App({
                       <MessageCircle size={19} />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-[#10291A]">Pedido rápido por WhatsApp</p>
+                      <p className="text-xs font-black text-[#10291A]">Pedido a cocina → WhatsApp</p>
                       <p className="text-[10px] text-[#5B7264]">
-                        Se envía a gestión y WhatsApp en vivo
+                        Primero se confirma stock en cocina
                       </p>
                     </div>
                   </div>
@@ -1247,8 +1321,7 @@ export default function App({
                     ))
                   ) : (
                     <div className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/55 px-3 py-5 text-center text-[11px] text-[#5B7264]">
-                      Agrega platos o bebidas de la carta para ver tu pedido aquí y enviarlo por
-                      WhatsApp.
+                      Agrega platos o bebidas de la carta para enviarlos a cocina y luego a WhatsApp.
                     </div>
                   )}
                 </div>
@@ -1271,11 +1344,11 @@ export default function App({
                     </button>
                     <button
                       type="button"
-                      onClick={handleCheckout}
+                      onClick={handleSendToKitchen}
                       className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-extrabold shadow-md transition hover:opacity-95"
                       style={{ backgroundColor: activeAccent, color: accentBtnText }}
                     >
-                      <Send size={13} /> Enviar WhatsApp
+                      <ChefHat size={13} /> Enviar a cocina
                     </button>
                   </div>
                 ) : (
@@ -1348,11 +1421,12 @@ export default function App({
               {visibleItems.map((item, index) => {
                 const quantity = cart[item.id] ?? 0;
                 const points = Math.floor(item.price * config.loyalty.pointsPerDollar);
+                const hasStock = item.available && item.stock > 0;
                 return (
                   <article
                     key={item.id}
                     className={`card-in group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-[#FFFDF9]/95 p-4 shadow-[0_5px_22px_rgba(16,41,26,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(16,41,26,0.12)] ${
-                      item.available ? 'border-[#E2D6C1]' : 'border-[#E2D6C1] opacity-65'
+                      hasStock ? 'border-[#E2D6C1]' : 'border-[#E2D6C1] opacity-65'
                     }`}
                     style={{ animationDelay: `${index * 45}ms` }}
                   >
@@ -1371,11 +1445,15 @@ export default function App({
                               {item.tag}
                             </span>
                           )}
-                          {!item.available && (
-                            <span className="rounded-full bg-[#FCE7E5] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#B4232A]">
-                              Agotado
-                            </span>
-                          )}
+                          <span
+                            className={`rounded-full px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide ${
+                              hasStock
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-[#FCE7E5] text-[#B4232A]'
+                            }`}
+                          >
+                            {hasStock ? `Stock: ${item.stock}` : 'Agotado'}
+                          </span>
                         </div>
                         <h3 className="mt-1 text-sm font-black leading-5 text-[#10291A]">
                           {item.name}
@@ -1395,7 +1473,7 @@ export default function App({
                             +{points} puntos estimados
                           </p>
                         </div>
-                        {item.available &&
+                        {hasStock &&
                           (quantity > 0 ? (
                             <div className="flex items-center gap-2 rounded-xl border border-[#E2D6C1] bg-[#FBF5EC] p-1">
                               <button
@@ -1411,9 +1489,10 @@ export default function App({
                               </span>
                               <button
                                 type="button"
+                                disabled={quantity >= item.stock}
                                 onClick={() => changeQuantity(item.id, 1)}
                                 aria-label={`Agregar una unidad de ${item.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg transition"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg transition disabled:opacity-35"
                                 style={{ backgroundColor: activeAccent, color: accentBtnText }}
                               >
                                 <Plus size={14} />
@@ -1436,18 +1515,32 @@ export default function App({
             </div>
           </section>
 
-          {orderMessage && (
-            <div className="mt-7 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm">
-              <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
+          {statusNotice && (
+            <div
+              className={`mt-7 flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${
+                statusNotice.type === 'error'
+                  ? 'border-rose-200 bg-rose-50 text-rose-950'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-950'
+              }`}
+            >
+              {statusNotice.type === 'error' ? (
+                <AlertTriangle className="mt-0.5 shrink-0 text-rose-700" size={20} />
+              ) : (
+                <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
+              )}
               <div className="flex-1">
-                <p className="text-xs font-extrabold">Actualización en tiempo real</p>
-                <p className="mt-1 text-xs leading-5">{orderMessage}</p>
+                <p className="text-xs font-extrabold">
+                  {statusNotice.type === 'error'
+                    ? 'Validación de stock'
+                    : 'Actualización en tiempo real'}
+                </p>
+                <p className="mt-1 text-xs leading-5">{statusNotice.text}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setOrderMessage('')}
+                onClick={() => setStatusNotice(null)}
                 aria-label="Cerrar mensaje"
-                className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100"
+                className="rounded-lg p-1 hover:bg-black/5"
               >
                 <X size={16} />
               </button>
@@ -1478,12 +1571,12 @@ export default function App({
         <main className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <SectionEyebrow accentColor={activeAccent}>Operación y fidelización</SectionEyebrow>
+              <SectionEyebrow accentColor={activeAccent}>Operación, cocina y fidelización</SectionEyebrow>
               <h1 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#10291A] sm:text-4xl">
                 Centro de gestión
               </h1>
               <p className="mt-1 text-xs text-[#5B7264]">
-                Confirma órdenes de consumo, asigna puntos/visitas en tiempo real y gestiona la carta.
+                Confirma pedidos uno a uno en cocina según stock, despacha por WhatsApp y controla reglas en tiempo real.
               </p>
             </div>
             <button
@@ -1495,108 +1588,180 @@ export default function App({
             </button>
           </div>
 
-          {orderMessage && (
-            <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm">
-              <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
+          {statusNotice && (
+            <div
+              className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${
+                statusNotice.type === 'error'
+                  ? 'border-rose-200 bg-rose-50 text-rose-950'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-950'
+              }`}
+            >
+              {statusNotice.type === 'error' ? (
+                <AlertTriangle className="mt-0.5 shrink-0 text-rose-700" size={20} />
+              ) : (
+                <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
+              )}
               <div className="flex-1">
-                <p className="text-xs font-extrabold">Sincronización en tiempo real</p>
-                <p className="mt-1 text-xs leading-5">{orderMessage}</p>
+                <p className="text-xs font-extrabold">
+                  {statusNotice.type === 'error'
+                    ? 'Stock insuficiente para confirmar'
+                    : 'Sincronización en tiempo real'}
+                </p>
+                <p className="mt-1 text-xs leading-5">{statusNotice.text}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setOrderMessage('')}
+                onClick={() => setStatusNotice(null)}
                 aria-label="Cerrar mensaje"
-                className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100"
+                className="rounded-lg p-1 hover:bg-black/5"
               >
                 <X size={16} />
               </button>
             </div>
           )}
 
-          <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
-            <div className="space-y-5">
-              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-10 w-10 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
-                    >
-                      <ClipboardList size={19} />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-black text-[#10291A]">Órdenes de consumo</h2>
-                      <p className="text-[10px] text-[#788C80]">
-                        Confirma para asignar consumo, visita y puntos
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-[#F7E9CE] px-2.5 py-1 text-[10px] font-extrabold text-[#9A6710]">
-                    {orders.length} {orders.length === 1 ? 'orden' : 'órdenes'}
-                  </span>
+          {/* Panel amplio y visible de Cocina: confirmación uno a uno según stock -> WhatsApp */}
+          <section className="mb-6 rounded-[1.75rem] border border-[#CDBE9E] bg-[#FFFDF9] p-5 shadow-[0_12px_34px_rgba(16,41,26,0.08)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE2D0] pb-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl shadow-xs"
+                  style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
+                >
+                  <ChefHat size={24} />
                 </div>
+                <div>
+                  <SectionEyebrow accentColor={activeAccent}>
+                    Flujo en tiempo real · Stock → Cocina → WhatsApp
+                  </SectionEyebrow>
+                  <h2 className="font-editorial text-xl font-bold text-[#10291A] sm:text-2xl">
+                    Panel de Cocina y Confirmación de Pedidos
+                  </h2>
+                  <p className="text-xs text-[#5B7264]">
+                    Confirma cada pedido uno a uno verificando stock disponible; una vez confirmado, envíalo a WhatsApp.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-amber-100 px-3 py-1.5 text-[10px] font-extrabold uppercase text-amber-900">
+                  {pendingKitchenCount} por confirmar
+                </span>
+                <span className="rounded-full bg-[#F7E9CE] px-3 py-1.5 text-[10px] font-extrabold uppercase text-[#9A6710]">
+                  {orders.length} {orders.length === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </div>
+            </div>
 
-                <div className="mt-4 max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                  {orders.length > 0 ? (
-                    orders.map((order) => {
-                      const isConfirmed = order.status === 'confirmed';
-                      return (
-                        <div
-                          key={order.id}
-                          className="rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3 text-xs"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="font-extrabold text-[#10291A]">
-                                {order.customerName} ·{' '}
-                                <span style={{ color: activeAccent }}>
-                                  {money(order.amountUsd)}
-                                </span>
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-[#5B7264]">
-                                {order.createdAt} · +{order.earnedPoints} pts
-                              </p>
-                            </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {orders.length > 0 ? (
+                orders.map((order) => {
+                  const isConfirmed = order.status === 'confirmed_kitchen';
+                  const stockIssues = !isConfirmed ? getStockIssuesForOrder(order) : [];
+                  const canConfirmStock = !isConfirmed && stockIssues.length === 0;
+
+                  return (
+                    <article
+                      key={order.id}
+                      className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                        isConfirmed
+                          ? 'border-emerald-200 bg-emerald-50/40'
+                          : 'border-[#D8C8AE] bg-[#FBF5EC]/80'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-black text-[#10291A]">
+                              Orden #{order.id.slice(-4).toUpperCase()} · {order.customerName}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-[#5B7264]">
+                              {order.createdAt} · {order.itemCount}{' '}
+                              {order.itemCount === 1 ? 'ítem' : 'ítems'} · +{order.earnedPoints} pts
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p
+                              className="text-sm font-black"
+                              style={{ color: activeAccent }}
+                            >
+                              {money(order.totalUsd)}
+                            </p>
                             <span
-                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                              className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${
                                 isConfirmed
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-amber-100 text-amber-900'
                               }`}
                             >
-                              {isConfirmed ? 'Confirmado' : 'Pendiente'}
+                              {isConfirmed ? 'Confirmado en cocina' : 'Pendiente en cocina'}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-[11px] leading-4 text-[#284734]">
-                            {order.itemsSummary}
-                          </p>
-                          <div className="mt-2.5 flex justify-end">
-                            {!isConfirmed ? (
-                              <button
-                                type="button"
-                                onClick={() => handleConfirmOrder(order.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[10px] font-extrabold shadow-xs transition hover:opacity-95"
-                                style={{ backgroundColor: activeAccent, color: accentBtnText }}
-                              >
-                                <Check size={12} /> Confirmar pedido
-                              </button>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
-                                <CheckCircle2 size={12} /> Consumo asignado
-                              </span>
-                            )}
-                          </div>
                         </div>
-                      );
-                    })
-                  ) : (
-                    <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
-                      Sin órdenes aún. Envía un pedido desde la carta para confirmarlo aquí.
-                    </p>
-                  )}
-                </div>
-              </section>
 
+                        <ul className="mt-3 space-y-1.5 rounded-xl border border-[#E2D6C1] bg-white/90 p-3 text-xs">
+                          {order.lines.map((line) => {
+                            const currentItem = config.items.find((i) => i.id === line.itemId);
+                            const availableStock = currentItem ? currentItem.stock : 0;
+                            return (
+                              <li
+                                key={`${order.id}-${line.itemId}`}
+                                className="flex items-center justify-between gap-2"
+                              >
+                                <span className="font-bold text-[#10291A]">
+                                  {line.quantity} × {line.name}
+                                </span>
+                                <span className="text-[10px] font-semibold text-[#5B7264]">
+                                  {isConfirmed
+                                    ? money(line.unitPrice * line.quantity)
+                                    : `Stock actual: ${availableStock}`}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        {stockIssues.length > 0 && (
+                          <p className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-800">
+                            Sin stock suficiente: {stockIssues.join(' · ')}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#E2D6C1] pt-3">
+                        {!isConfirmed ? (
+                          <button
+                            type="button"
+                            disabled={!canConfirmStock}
+                            onClick={() => handleConfirmInKitchen(order.id)}
+                            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[11px] font-extrabold shadow-xs transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+                            style={{ backgroundColor: activeAccent, color: accentBtnText }}
+                          >
+                            <Check size={14} /> Confirmar en cocina
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSendConfirmedOrderWhatsapp(order.id)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
+                          >
+                            <Send size={13} />
+                            {order.whatsappSent ? 'Reenviar a WhatsApp' : 'Enviar a WhatsApp'}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              ) : (
+                <div className="rounded-2xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/50 p-8 text-center text-xs text-[#5B7264] md:col-span-2">
+                  No hay pedidos en cocina todavía. Agrega ítems en la carta y envíalos a cocina para probar la confirmación uno a uno con descuento de stock.
+                </div>
+              )}
+            </div>
+          </section>
+
+          <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
+            <div className="space-y-5">
               <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
@@ -1605,13 +1770,13 @@ export default function App({
                   <div>
                     <h2 className="text-sm font-black text-[#10291A]">Movimientos de puntos</h2>
                     <p className="text-[10px] text-[#788C80]">
-                      Consumo acumulado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
+                      Consumo confirmado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
                       <strong>{customerVisits}</strong>
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
+                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
                   {transactions.length > 0 ? (
                     transactions.map((tx) => (
                       <div
@@ -1635,7 +1800,7 @@ export default function App({
                     ))
                   ) : (
                     <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
-                      Sin movimientos confirmados aún. Confirma una orden para sumar puntos.
+                      Sin movimientos confirmados aún. Confirma un pedido en cocina para sumar puntos.
                     </p>
                   )}
                 </div>
@@ -1643,6 +1808,7 @@ export default function App({
             </div>
 
             <div className="space-y-5">
+              {/* Fidelización: solo lo estrictamente necesario + cálculo automático */}
               <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -1651,10 +1817,10 @@ export default function App({
                     </div>
                     <div>
                       <h2 className="text-base font-black text-[#10291A]">
-                        Fidelización, visitas y estado del cliente
+                        Fidelización y estado automático
                       </h2>
                       <p className="text-[10px] text-[#788C80]">
-                        Asignación automática en tiempo real según visitas, consumo o puntos
+                        Calculado automáticamente en tiempo real según pedidos confirmados y reglas
                       </p>
                     </div>
                   </div>
@@ -1667,10 +1833,10 @@ export default function App({
                   </button>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3.5">
                   <div>
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Estado asignado automáticamente en tiempo real
+                      Estado automático en tiempo real
                     </p>
                     <p className="mt-0.5 text-xs font-bold text-[#10291A]">
                       {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} ·{' '}
@@ -1689,45 +1855,7 @@ export default function App({
                   </span>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(-10)}
-                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
-                  >
-                    -10 pts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(10)}
-                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
-                  >
-                    +10 pts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleManualPointsAdjust(50)}
-                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
-                  >
-                    +50 pts
-                  </button>
-                </div>
-
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Visitas registradas del cliente
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      value={customerVisits}
-                      onChange={(event) =>
-                        setCustomerVisits(Math.max(0, Number(event.target.value) || 0))
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
                   <label className="block">
                     <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Visitas mínimas para Frecuente
@@ -1746,21 +1874,6 @@ export default function App({
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Consumo acumulado del cliente ($)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.5"
-                      value={totalSpend}
-                      onChange={(event) =>
-                        setTotalSpend(Math.max(0, Number(event.target.value) || 0))
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Consumo mínimo para Frecuente ($)
                     </span>
                     <input
@@ -1772,20 +1885,6 @@ export default function App({
                         updateLoyalty({
                           frequentSpendThreshold: Math.max(0, Number(event.target.value) || 0),
                         })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Puntos actuales del cliente
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      value={customerPoints}
-                      onChange={(event) =>
-                        setCustomerPoints(Math.max(0, Number(event.target.value) || 0))
                       }
                       className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
@@ -1839,7 +1938,7 @@ export default function App({
                       className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
-                  <label className="block sm:col-span-2">
+                  <label className="block">
                     <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Nombre de la recompensa
                     </span>
@@ -1863,10 +1962,10 @@ export default function App({
                     </div>
                     <div>
                       <h2 className="text-base font-black text-[#10291A]">
-                        {config.catalogHeading} en tiempo real
+                        {config.catalogHeading} y stock en tiempo real
                       </h2>
                       <p className="text-[10px] text-[#788C80]">
-                        Edita precios, disponibilidad o agrega nuevos ítems al instante
+                        Ajusta stock, precios, disponibilidad o agrega nuevos ítems
                       </p>
                     </div>
                   </div>
@@ -1882,7 +1981,7 @@ export default function App({
                     placeholder="Nombre del nuevo plato o bebida"
                     className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
                   />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <input
                       type="number"
                       min={0}
@@ -1890,12 +1989,20 @@ export default function App({
                       value={newItemPrice}
                       onChange={(e) => setNewItemPrice(e.target.value)}
                       placeholder="Precio ($)"
-                      className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
+                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={newItemStock}
+                      onChange={(e) => setNewItemStock(e.target.value)}
+                      placeholder="Stock"
+                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                     <select
                       value={newItemCategory}
                       onChange={(e) => setNewItemCategory(e.target.value)}
-                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
+                      className="rounded-xl border border-[#D8C8AE] bg-white px-2 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
                     >
                       {config.categories
                         .filter((c) => c !== 'Todos')
@@ -1931,57 +2038,75 @@ export default function App({
                 </div>
 
                 <div className="mt-4 space-y-2.5">
-                  {config.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/70 p-3 sm:flex-row sm:items-center"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
-                        <p className="mt-0.5 text-[10px] text-[#5B7264]">
-                          {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
-                          pts
-                        </p>
+                  {config.items.map((item) => {
+                    const isReady = item.available && item.stock > 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-col gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/70 p-3 sm:flex-row sm:items-center"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
+                          <p className="mt-0.5 text-[10px] text-[#5B7264]">
+                            {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
+                            pts
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                          <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
+                            <span className="text-[10px] font-bold text-[#5B7264]">Stock</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={item.stock}
+                              aria-label={`Stock de ${item.name}`}
+                              onChange={(event) =>
+                                updateItem(item.id, {
+                                  stock: Math.max(0, Math.floor(Number(event.target.value) || 0)),
+                                })
+                              }
+                              className="w-12 bg-transparent text-xs font-black text-[#10291A] outline-none"
+                            />
+                          </label>
+                          <label className="flex items-center gap-1 rounded-lg border border-[#D8C8AE] bg-white px-2 py-2">
+                            <span className="text-[10px] font-bold text-[#5B7264]">$</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.25"
+                              value={item.price}
+                              aria-label={`Precio de ${item.name}`}
+                              onChange={(event) =>
+                                updateItem(item.id, {
+                                  price: Math.max(0, Number(event.target.value) || 0),
+                                })
+                              }
+                              className="w-14 bg-transparent text-xs font-black text-[#10291A] outline-none"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => updateItem(item.id, { available: !item.available })}
+                            className={`min-w-[96px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
+                              isReady
+                                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
+                            }`}
+                          >
+                            {isReady ? 'Disponible' : 'Agotado'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCatalogItem(item.id)}
+                            aria-label={`Eliminar ${item.name}`}
+                            className="rounded-lg border border-[#D8C8AE] bg-white p-2 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center justify-between gap-2 sm:justify-end">
-                        <label className="flex items-center gap-1.5 rounded-lg border border-[#D8C8AE] bg-white px-2.5 py-2">
-                          <span className="text-[10px] font-bold text-[#5B7264]">$</span>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.25"
-                            value={item.price}
-                            aria-label={`Precio de ${item.name}`}
-                            onChange={(event) =>
-                              updateItem(item.id, {
-                                price: Math.max(0, Number(event.target.value) || 0),
-                              })
-                            }
-                            className="w-16 bg-transparent text-xs font-black text-[#10291A] outline-none"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => updateItem(item.id, { available: !item.available })}
-                          className={`min-w-[100px] rounded-lg px-3 py-2 text-[10px] font-extrabold transition ${
-                            item.available
-                              ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                              : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
-                          }`}
-                        >
-                          {item.available ? 'Disponible' : 'Agotado'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCatalogItem(item.id)}
-                          aria-label={`Eliminar ${item.name}`}
-                          className="rounded-lg border border-[#D8C8AE] bg-white p-2 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             </div>
@@ -2106,7 +2231,9 @@ export default function App({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
-                    <p className="mt-1 text-[10px] text-[#5B7264]">{money(item.price)} por unidad</p>
+                    <p className="mt-1 text-[10px] text-[#5B7264]">
+                      {money(item.price)} por unidad · Stock: {item.stock}
+                    </p>
                   </div>
                   <div className="flex items-center gap-1 rounded-xl bg-[#FBF5EC] p-1">
                     <button
@@ -2123,8 +2250,9 @@ export default function App({
                     <button
                       type="button"
                       aria-label="Sumar"
+                      disabled={quantity >= item.stock}
                       onClick={() => changeQuantity(item.id, 1)}
-                      className="rounded-lg p-1.5 hover:bg-white"
+                      className="rounded-lg p-1.5 hover:bg-white disabled:opacity-35"
                       style={{ color: activeAccent }}
                     >
                       <Plus size={13} />
@@ -2156,8 +2284,8 @@ export default function App({
                   <span>{money(totalToPay)}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[#14532D]">
-                  Al confirmar este pedido sumarías +{earnedPoints} puntos (total: {pointsAfterOrder}{' '}
-                  pts).
+                  Al confirmar en cocina sumarías +{earnedPoints} puntos (total: {pointsAfterOrder}{' '}
+                  pts) y podrás enviarlo a WhatsApp.
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
@@ -2175,11 +2303,11 @@ export default function App({
                 <button
                   type="button"
                   disabled={cartItems.length === 0}
-                  onClick={handleCheckout}
+                  onClick={handleSendToKitchen}
                   className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
                   style={{ backgroundColor: activeAccent, color: accentBtnText }}
                 >
-                  <Send size={15} /> Enviar pedido por WhatsApp
+                  <ChefHat size={15} /> Enviar a cocina
                 </button>
               </div>
             </div>
