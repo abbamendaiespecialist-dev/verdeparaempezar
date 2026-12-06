@@ -784,14 +784,13 @@ export default function App() {
     second_tigrillo_half: { points: 300, title: '50% de descuento en tu segundo tigrillo' },
   } as const;
   const selectedRewardCost = rewardOptions[selectedReward].points;
-  // Los canjes de pedidos pendientes reservan los puntos ya comprometidos.
-  // El pedido actual también puede habilitar una recompensa antes de enviarse a cocina.
+  // Reservar puntos de pedidos pendientes evita canjear el mismo saldo dos veces.
   const reservedPoints = orders
     .filter((order) => order.status === 'pending_kitchen')
     .reduce((total, order) => total + order.redeemedPoints, 0);
   const availablePoints = Math.max(0, customerPoints - reservedPoints);
-  const pointsAvailableForThisOrder = availablePoints + estimatedEarnedPoints;
-  const rewardUnlocked = pointsAvailableForThisOrder >= selectedRewardCost;
+  // Los puntos del pedido actual no se pueden usar para canjearlo antes de confirmarse.
+  const rewardUnlocked = availablePoints >= selectedRewardCost;
   const freeDrinkCandidate = cartItems
     .filter(({ item }) => item.category.toLowerCase().includes('bebida'))
     .sort((a, b) => a.item.price - b.item.price)[0];
@@ -811,11 +810,10 @@ export default function App() {
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
   const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
-  // Los puntos del pedido se calculan sobre el subtotal de los productos.
-  // Se acreditan únicamente al confirmar cocina; si se canjean ahora, se descuentan entonces.
-  const earnedPoints = estimatedEarnedPoints;
-  // El progreso incluye el saldo confirmado y los puntos estimados del pedido actual.
-  const progressWidth = Math.min(100, (pointsAvailableForThisOrder / rewardGoal) * 100);
+  const earnedPoints = Math.floor(totalToPay * config.loyalty.pointsPerDollar);
+  // Solo los puntos ya confirmados en cocina habilitan el canje.
+  // Los puntos del pedido actual se muestran aparte y no se suman al saldo disponible.
+  const progressWidth = Math.min(100, (availablePoints / rewardGoal) * 100);
 
   const buildOrderWhatsappUrl = (order: KitchenOrder) => {
     const phone = config.whatsappPhone.replace(/\D/g, '');
@@ -1273,8 +1271,8 @@ export default function App() {
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#B7CBBF]">
                   <span>
                     {rewardUnlocked
-                      ? '¡Recompensa desbloqueada para este pedido!'
-                      : `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos para tu recompensa`}
+                      ? '¡Recompensa desbloqueada!'
+                      : `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos para tu recompensa`}
                   </span>
                   <span>{Math.round(progressWidth)}% completado</span>
                 </div>
@@ -1306,7 +1304,7 @@ export default function App() {
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos. ${earnedPoints > 0 ? `Este pedido aporta +${earnedPoints} puntos estimados, que se acreditarán al confirmarlo en cocina.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? '¡Ya alcanzas los puntos! Agrega una bebida natural y podrás aplicar el cupón.' : '¡Ya alcanzas los puntos! Agrega dos Verde Tradicional y podrás aplicar el cupón.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos confirmados. ${earnedPoints > 0 ? `Los +${earnedPoints} de este pedido estarán disponibles cuando cocina lo confirme.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Cupón disponible. Agrega una bebida natural y el descuento se aplicará automáticamente.' : 'Cupón disponible. Agrega dos Verde Tradicional y el descuento se aplicará automáticamente.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
                       </p>
                     </div>
                   </div>
