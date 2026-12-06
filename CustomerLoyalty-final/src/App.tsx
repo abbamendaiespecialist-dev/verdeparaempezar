@@ -811,8 +811,9 @@ export default function App() {
   const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
   const earnedPoints = Math.floor(totalToPay * config.loyalty.pointsPerDollar);
-  const pointsAfterOrder = Math.max(0, availablePoints - (canApplyReward && redeemReward ? selectedRewardCost : 0)) + earnedPoints;
-  const progressWidth = Math.min(100, (pointsAfterOrder / rewardGoal) * 100);
+  // Solo los puntos ya confirmados en cocina habilitan el canje.
+  // Los puntos del pedido actual se muestran aparte y no se suman al saldo disponible.
+  const progressWidth = Math.min(100, (availablePoints / rewardGoal) * 100);
 
   const buildOrderWhatsappUrl = (order: KitchenOrder) => {
     const phone = config.whatsappPhone.replace(/\D/g, '');
@@ -1238,7 +1239,7 @@ export default function App() {
                     </p>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
-                        {pointsAfterOrder}
+                        {availablePoints}
                       </span>
                       <span className="text-sm font-bold text-[#E7B85B]">puntos</span>
                       {earnedPoints > 0 && (
@@ -1303,7 +1304,7 @@ export default function App() {
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${selectedRewardCost - availablePoints} puntos.` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Cupón disponible. Agrega una bebida natural y el descuento se aplicará automáticamente.' : 'Cupón disponible. Agrega dos Verde Tradicional y el descuento se aplicará automáticamente.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos confirmados. ${earnedPoints > 0 ? `Los +${earnedPoints} de este pedido estarán disponibles cuando cocina lo confirme.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Cupón disponible. Agrega una bebida natural y el descuento se aplicará automáticamente.' : 'Cupón disponible. Agrega dos Verde Tradicional y el descuento se aplicará automáticamente.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
                       </p>
                     </div>
                   </div>
@@ -2325,7 +2326,7 @@ export default function App() {
                   <span>{money(totalToPay)}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[#14532D]">
-                  Al confirmar en cocina sumarías +{earnedPoints} puntos (total: {pointsAfterOrder}{' '}
+                  Al confirmar en cocina sumarías +{earnedPoints} puntos (total: {availablePoints}{' '}
                   pts) y podrás enviarlo a WhatsApp.
                 </p>
               </div>
