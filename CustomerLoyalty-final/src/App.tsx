@@ -805,11 +805,14 @@ export default function App() {
     ? (freeDrinkCandidate?.item.price ?? 0)
     : (tigrilloCandidate?.item.price ?? 0) / 2;
   const rewardGoal = selectedRewardCost;
-  // El cliente puede seleccionar el cupón cuando ya tiene puntos; el descuento
-  // aparece automáticamente al incluir en el carrito el producto que exige la recompensa.
+  // La bebida natural gratis es una cortesía del negocio, no un descuento monetario.
+  // El cupón de tigrillo conserva su mecánica de descuento del 50%.
   const canSelectReward = rewardUnlocked;
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
-  const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
+  const discountAmount =
+    canApplyReward && redeemReward && selectedReward === 'second_tigrillo_half'
+      ? Math.min(subtotal, rewardDiscountValue)
+      : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
   // Los puntos del pedido se calculan sobre el subtotal de los productos.
   // Se acreditan únicamente al confirmar cocina; si se canjean ahora, se descuentan entonces.
@@ -826,7 +829,11 @@ export default function App() {
       `Hola ${config.brandName}, pedido confirmado en cocina (${order.id.slice(-4).toUpperCase()}) para ${order.customerName}:`,
       ...orderLines,
       `Subtotal: ${money(order.subtotalUsd)}`,
-      ...(order.discountUsd > 0 ? [`Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`] : []),
+      ...(order.redeemedPoints > 0
+        ? [order.discountUsd > 0
+            ? `Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`
+            : `Beneficio de cortesía: ${order.rewardTitle ?? 'Recompensa de fidelidad'} · ${order.redeemedPoints} puntos canjeados`]
+        : []),
       `Total: ${money(order.totalUsd)}`,
       `Puntos ganados: +${order.earnedPoints}`,
     ].join('\n');
@@ -978,7 +985,7 @@ export default function App() {
             {
               id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
-              label: `Cupón aplicado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts · descuento ${money(target.discountUsd)}`, 
+              label: `Beneficio canjeado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts${target.discountUsd > 0 ? ` · descuento ${money(target.discountUsd)}` : ' · cortesía del negocio'}`, 
               pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
@@ -1306,7 +1313,11 @@ export default function App() {
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos. ${earnedPoints > 0 ? `Este pedido aporta +${earnedPoints} puntos estimados, que se acreditarán al confirmarlo en cocina.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? '¡Ya alcanzas los puntos! Agrega una bebida natural y podrás aplicar el cupón.' : '¡Ya alcanzas los puntos! Agrega dos Verde Tradicional y podrás aplicar el cupón.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos. ${earnedPoints > 0 ? `Este pedido aporta +${earnedPoints} puntos estimados, que se acreditarán al confirmarlo en cocina.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? '¡Ya alcanzas los puntos! Agrega una bebida natural y podrás aplicar el cupón.' : '¡Ya alcanzas los puntos! Agrega dos Verde Tradicional y podrás aplicar el cupón.') : redeemReward
+                          ? selectedReward === 'free_drink'
+                            ? 'Cupón seleccionado: recibirás 1 bebida natural gratis. El total de tu cuenta no cambia.'
+                            : 'Cupón seleccionado: descuento aplicado al total.'
+                          : 'Ya puedes canjearlo en este pedido.'}
                       </p>
                     </div>
                   </div>
@@ -1788,7 +1799,11 @@ export default function App() {
                               <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Recompensa de fidelidad'}</p>
                               <p className="text-[10px] text-emerald-800">Canje registrado en el pedido: {order.redeemedPoints} puntos</p>
                             </div>
-                            <p className="text-sm font-black text-emerald-800">−{money(order.discountUsd)}</p>
+                            <p className="text-xs font-extrabold text-emerald-800">
+                              {order.discountUsd > 0
+                                ? `Descuento: −${money(order.discountUsd)}`
+                                : 'Entregar 1 bebida natural gratis'}
+                            </p>
                           </div>
                         )}
 
@@ -2317,9 +2332,15 @@ export default function App() {
                   <span>Subtotal</span>
                   <span>{money(subtotal)}</span>
                 </div>
+                {redeemReward && canApplyReward && selectedReward === 'free_drink' && (
+                  <div className="flex justify-between font-bold text-emerald-700">
+                    <span>Beneficio: 1 bebida natural gratis</span>
+                    <span>Cortesía</span>
+                  </div>
+                )}
                 {discountAmount > 0 && (
                   <div className="flex justify-between font-bold text-emerald-700">
-                    <span>Recompensa aplicada</span>
+                    <span>Descuento aplicado</span>
                     <span>-{money(discountAmount)}</span>
                   </div>
                 )}
