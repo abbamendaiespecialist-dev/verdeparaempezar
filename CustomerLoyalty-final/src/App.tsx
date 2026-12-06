@@ -134,7 +134,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   catalogEyebrow: 'Desayunos · Especialidades de la casa · Bebidas',
   catalogHeading: 'Menú y especialidades',
   catalogSubtitle:
-    'Preparaciones frescas del día con ingredientes seleccionados. Consulta stock y acumula puntos en cada visita.',
+    'Preparaciones frescas del día con ingredientes seleccionados. Disfruta tu visita y acumula puntos en cada pedido confirmado.',
   ownerBackToCatalogLabel: 'Volver a la carta',
   subtitle:
     'Propuestas frescas, desayunos, platos de la casa y bebidas preparadas al momento con el sello de Verde para empezar.',
@@ -163,7 +163,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
     pointsPerDollar: 10,
     frequentVisitsThreshold: 3,
     frequentSpendThreshold: 25,
-    rewardGoal: 100,
+    rewardGoal: 250,
     rewardTitle: 'Bebida natural o porción de cortesía',
     rewardDiscount: 5,
   },
@@ -571,7 +571,17 @@ function HeroBotanicalWatermark() {
 
 export default function App() {
   const [savedDemo] = useState<PersistedDemoState | null>(() => readDemoStorage());
-  const [config, setConfig] = useState<BrandConfig>(savedDemo?.config ?? VERDE_PARA_EMPEZAR_CONFIG);
+  const [config, setConfig] = useState<BrandConfig>(() =>
+    savedDemo?.config
+      ? {
+          ...savedDemo.config,
+          loyalty: {
+            ...savedDemo.config.loyalty,
+            rewardGoal: Math.max(250, Number(savedDemo.config.loyalty.rewardGoal) || 250),
+          },
+        }
+      : VERDE_PARA_EMPEZAR_CONFIG
+  );
   const [accentColor, setAccentColor] = useState<string>(
     () => readStorage(STORAGE_COLOR_KEY) || VERDE_PARA_EMPEZAR_CONFIG.defaultAccentColor
   );
@@ -590,6 +600,7 @@ export default function App() {
   const [transactions, setTransactions] = useState<PointTransaction[]>(savedDemo?.transactions ?? []);
   const [orders, setOrders] = useState<KitchenOrder[]>(savedDemo?.orders ?? []);
   const [redeemReward, setRedeemReward] = useState(false);
+  const [selectedReward, setSelectedReward] = useState<'free_drink' | 'second_tigrillo_half'>('free_drink');
   const [statusNotice, setStatusNotice] = useState<{
     type: 'info' | 'error';
     text: string;
@@ -637,8 +648,8 @@ export default function App() {
 
   const itemCount = cartItems.reduce((total, entry) => total + entry.quantity, 0);
   const subtotal = cartItems.reduce((total, entry) => total + entry.item.price * entry.quantity, 0);
-  const earnedPoints = Math.floor(subtotal * config.loyalty.pointsPerDollar);
-  const projectedPoints = customerPoints + earnedPoints;
+  const estimatedEarnedPoints = Math.floor(subtotal * config.loyalty.pointsPerDollar);
+  const projectedPoints = customerPoints + estimatedEarnedPoints;
   const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
   const projectedSpend = Number((totalSpend + subtotal).toFixed(2));
 
@@ -767,14 +778,37 @@ export default function App() {
     });
   };
 
-  const rewardGoal = Math.max(1, config.loyalty.rewardGoal);
-  const rewardUnlocked = projectedPoints >= rewardGoal;
-  const progressWidth = Math.min(100, (projectedPoints / rewardGoal) * 100);
-  const discountAmount =
-    rewardUnlocked && redeemReward ? Math.min(subtotal, config.loyalty.rewardDiscount) : 0;
+  const rewardOptions = {
+    free_drink: { points: Math.max(250, config.loyalty.rewardGoal), title: 'Una bebida natural gratis' },
+    second_tigrillo_half: { points: 300, title: '50% de descuento en tu segundo tigrillo' },
+  } as const;
+  const selectedRewardCost = rewardOptions[selectedReward].points;
+  // Reservar puntos de pedidos pendientes evita canjear el mismo saldo dos veces.
+  const reservedPoints = orders
+    .filter((order) => order.status === 'pending_kitchen')
+    .reduce((total, order) => total + order.redeemedPoints, 0);
+  const availablePoints = Math.max(0, customerPoints - reservedPoints);
+  // Los puntos del pedido actual no se pueden usar para canjearlo antes de confirmarse.
+  const rewardUnlocked = availablePoints >= selectedRewardCost;
+  const freeDrinkCandidate = cartItems
+    .filter(({ item }) => item.category.toLowerCase().includes('bebida'))
+    .sort((a, b) => a.item.price - b.item.price)[0];
+  const tigrilloCandidate = cartItems.find(
+    ({ item, quantity }) => quantity >= 2 && /(tigrillo|verde tradicional)/i.test(item.name)
+  );
+  const rewardEligibleInCart = selectedReward === 'free_drink'
+    ? Boolean(freeDrinkCandidate)
+    : Boolean(tigrilloCandidate);
+  const rewardDiscountValue = selectedReward === 'free_drink'
+    ? (freeDrinkCandidate?.item.price ?? 0)
+    : (tigrilloCandidate?.item.price ?? 0) / 2;
+  const rewardGoal = selectedRewardCost;
+  const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
+  const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
-  const pointsAfterOrder =
-    rewardUnlocked && redeemReward ? projectedPoints - rewardGoal : projectedPoints;
+  const earnedPoints = Math.floor(totalToPay * config.loyalty.pointsPerDollar);
+  const pointsAfterOrder = Math.max(0, availablePoints - (canApplyReward && redeemReward ? selectedRewardCost : 0)) + earnedPoints;
+  const progressWidth = Math.min(100, (pointsAfterOrder / rewardGoal) * 100);
 
   const buildOrderWhatsappUrl = (order: KitchenOrder) => {
     const phone = config.whatsappPhone.replace(/\D/g, '');
@@ -821,7 +855,7 @@ export default function App() {
     if (cartItems.length === 0) return;
 
     const activeClientName = customerName.trim() || config.defaultCustomerName;
-    const didRedeem = rewardUnlocked && redeemReward;
+    const didRedeem = canApplyReward && redeemReward;
 
     const createdOrder: KitchenOrder = {
       id: `ord-${Date.now()}`,
@@ -838,13 +872,14 @@ export default function App() {
       discountUsd: discountAmount,
       totalUsd: totalToPay,
       earnedPoints,
-      redeemedPoints: didRedeem ? rewardGoal : 0,
+      redeemedPoints: didRedeem ? selectedRewardCost : 0,
       status: 'pending_kitchen',
       whatsappSent: false,
     };
 
     setOrders((prev) => [createdOrder, ...prev]);
     setRedeemReward(false);
+    setSelectedReward('free_drink');
     setCart({});
     setCartOpen(false);
     setStatusNotice({
@@ -924,7 +959,7 @@ export default function App() {
             {
               id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
-              label: `Canje: ${config.loyalty.rewardTitle}`,
+              label: `Canje: ${target.redeemedPoints} pts · ${target.discountUsd > 0 ? `beneficio de ${money(target.discountUsd)}` : 'recompensa'}`, 
               pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
@@ -966,6 +1001,7 @@ export default function App() {
     setTransactions([]);
     setOrders([]);
     setRedeemReward(false);
+    setSelectedReward('free_drink');
     setCart({});
     setCartOpen(false);
     setStatusNotice({
@@ -1193,7 +1229,7 @@ export default function App() {
                         <strong className="text-[#F3CE7E]">
                           {config.loyalty.pointsPerDollar} puntos
                         </strong>{' '}
-                        por cada dólar confirmado en cocina.
+                        por cada dólar efectivamente pagado y confirmado en cocina.
                       </p>
                     </div>
                   </div>
@@ -1218,7 +1254,7 @@ export default function App() {
                     </p>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
-                        {projectedPoints}
+                        {pointsAfterOrder}
                       </span>
                       <span className="text-sm font-bold text-[#E7B85B]">puntos</span>
                       {earnedPoints > 0 && (
@@ -1233,7 +1269,7 @@ export default function App() {
                       Meta de recompensa
                     </p>
                     <p className="mt-1 text-xl font-black text-[#F3CE7E]">
-                      {config.loyalty.rewardGoal} pts
+                      {selectedRewardCost} pts
                     </p>
                   </div>
                 </div>
@@ -1251,36 +1287,55 @@ export default function App() {
                   <span>
                     {rewardUnlocked
                       ? '¡Recompensa desbloqueada!'
-                      : `Te faltan ${Math.max(0, config.loyalty.rewardGoal - projectedPoints)} puntos para tu recompensa`}
+                      : `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos para tu recompensa`}
                   </span>
                   <span>{Math.round(progressWidth)}% completado</span>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7B85B]/25 bg-[#E7B85B]/[0.08] p-3">
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedReward('free_drink'); setRedeemReward(false); }}
+                    className={`rounded-2xl border p-3 text-left transition ${selectedReward === 'free_drink' ? 'border-[#E7B85B] bg-[#E7B85B]/15 ring-1 ring-[#E7B85B]/50' : 'border-white/15 bg-white/5 hover:bg-white/10'}`}
+                  >
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">{rewardOptions.free_drink.points} puntos</p>
+                    <p className="mt-1 text-xs font-bold text-white">Una bebida natural gratis</p>
+                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Se aplica a una bebida incluida en tu pedido.</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedReward('second_tigrillo_half'); setRedeemReward(false); }}
+                    className={`rounded-2xl border p-3 text-left transition ${selectedReward === 'second_tigrillo_half' ? 'border-[#E7B85B] bg-[#E7B85B]/15 ring-1 ring-[#E7B85B]/50' : 'border-white/15 bg-white/5 hover:bg-white/10'}`}
+                  >
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">300 puntos</p>
+                    <p className="mt-1 text-xs font-bold text-white">50% en tu segundo tigrillo</p>
+                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Debes incluir dos unidades del Verde Tradicional.</p>
+                  </button>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7B85B]/25 bg-[#E7B85B]/[0.08] p-3">
                   <div className="flex items-center gap-2">
                     <Gift size={17} className="shrink-0 text-[#E7B85B]" />
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">
-                        Tu próxima recompensa
-                      </p>
-                      <p className="mt-0.5 text-xs font-semibold text-white">
-                        {config.loyalty.rewardTitle}
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
+                      <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
+                      <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
+                        {!rewardUnlocked ? `Te faltan ${selectedRewardCost - availablePoints} puntos.` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Agrega una bebida para aplicar este beneficio.' : 'Agrega al menos dos Verde Tradicional para aplicar este beneficio.') : 'Disponible para este pedido.'}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    disabled={!rewardUnlocked || subtotal <= 0}
+                    disabled={!canApplyReward}
                     onClick={() => setRedeemReward((current) => !current)}
                     className={`rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition ${
                       redeemReward
                         ? 'bg-emerald-500 text-[#0F2618] hover:bg-emerald-400'
-                        : rewardUnlocked && subtotal > 0
+                        : canApplyReward
                           ? 'bg-[#E7B85B] text-[#0F2618] shadow-lg hover:-translate-y-0.5'
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
-                    {redeemReward ? 'Recompensa aplicada' : 'Canjear recompensa'}
+                    {redeemReward ? 'Beneficio aplicado' : 'Aplicar beneficio'}
                   </button>
                 </div>
               </div>
@@ -1468,15 +1523,11 @@ export default function App() {
                               {item.tag}
                             </span>
                           )}
-                          <span
-                            className={`rounded-full px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide ${
-                              hasStock
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-[#FCE7E5] text-[#B4232A]'
-                            }`}
-                          >
-                            {hasStock ? `Stock: ${item.stock}` : 'Agotado'}
-                          </span>
+                          {!hasStock && (
+                            <span className="rounded-full bg-[#FCE7E5] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#B4232A]">
+                              Agotado
+                            </span>
+                          )}
                         </div>
                         <h3 className="mt-1 text-sm font-black leading-5 text-[#10291A]">
                           {item.name}
@@ -1675,7 +1726,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="mt-5 grid w-full grid-cols-1 gap-4">
               {orders.length > 0 ? (
                 orders.map((order) => {
                   const isConfirmed = order.status === 'confirmed_kitchen';
@@ -1685,7 +1736,7 @@ export default function App() {
                   return (
                     <article
                       key={order.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                      className={`flex w-full flex-col justify-between rounded-2xl border p-5 transition ${
                         isConfirmed
                           ? 'border-emerald-200 bg-emerald-50/40'
                           : 'border-[#D8C8AE] bg-[#FBF5EC]/80'
@@ -1934,41 +1985,14 @@ export default function App() {
                     </span>
                     <input
                       type="number"
-                      min={10}
+                      min={250}
                       value={config.loyalty.rewardGoal}
                       onChange={(event) =>
                         updateLoyalty({
-                          rewardGoal: Math.max(10, Number(event.target.value) || 10),
+                          rewardGoal: Math.max(250, Number(event.target.value) || 250),
                         })
                       }
                       className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Valor del descuento ($)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.25"
-                      value={config.loyalty.rewardDiscount}
-                      onChange={(event) =>
-                        updateLoyalty({
-                          rewardDiscount: Math.max(0, Number(event.target.value) || 0),
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Nombre de la recompensa
-                    </span>
-                    <input
-                      value={config.loyalty.rewardTitle}
-                      onChange={(event) => updateLoyalty({ rewardTitle: event.target.value })}
-                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-semibold outline-none focus:border-[#14532D]"
                     />
                   </label>
                 </div>
@@ -2255,7 +2279,7 @@ export default function App() {
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
                     <p className="mt-1 text-[10px] text-[#5B7264]">
-                      {money(item.price)} por unidad · Stock: {item.stock}
+                      {money(item.price)} por unidad
                     </p>
                   </div>
                   <div className="flex items-center gap-1 rounded-xl bg-[#FBF5EC] p-1">
