@@ -1136,7 +1136,7 @@ export default function App() {
             />
             <HeroBotanicalWatermark />
 
-            <div className="relative z-10 grid items-stretch gap-6 p-5 sm:p-8 lg:grid-cols-[1.22fr_0.78fr] lg:gap-8 lg:p-10">
+            <div className="relative z-10 grid items-stretch gap-6 p-5 sm:p-8 lg:p-10">
               <div className="flex min-w-0 flex-col justify-center">
                 <div className="w-full">
                   <BrandLogoBadge
@@ -1160,6 +1160,12 @@ export default function App() {
                     <p className="mt-2 text-center text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#8A6B37] sm:text-[10px]">
                       {config.taglineSmallItalic}
                     </p>
+                    <div className="mt-4 flex justify-center">
+                      <div className="inline-flex items-center gap-2 rounded-full border border-[#C88A1E]/45 bg-[#123B25] px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F8E7BD] shadow-[0_8px_20px_rgba(18,59,37,0.16)] sm:text-xs">
+                        <Award size={15} className="text-[#E7B85B]" />
+                        Club Verde para Empezar
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1181,37 +1187,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4">
-                <div
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C88A1E]/35 bg-[#FFFDF9]/90 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em]"
-                  style={{ color: activeAccent }}
-                >
-                  <UtensilsCrossed size={13} className="text-[#C88A1E]" /> {config.eyebrowBadge}
-                </div>
 
-                <div className="flex flex-1 flex-col justify-center rounded-[1.6rem] border border-[#CDBE9E] bg-[#FFFDF9]/85 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="flex flex-col items-center gap-1 px-1">
-                      <UtensilsCrossed size={14} style={{ color: activeAccent }} />
-                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
-                        {config.pillarOne}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 border-x border-[#DFD2BC] px-1">
-                      <ShoppingBag size={14} className="text-[#C88A1E]" />
-                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
-                        {config.pillarTwo}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 px-1">
-                      <Award size={14} style={{ color: activeAccent }} />
-                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
-                        {config.pillarThree}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </section>
 
