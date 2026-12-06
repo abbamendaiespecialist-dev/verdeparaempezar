@@ -805,14 +805,11 @@ export default function App() {
     ? (freeDrinkCandidate?.item.price ?? 0)
     : (tigrilloCandidate?.item.price ?? 0) / 2;
   const rewardGoal = selectedRewardCost;
-  // La bebida natural gratis es una cortesía del negocio, no un descuento monetario.
-  // El cupón de tigrillo conserva su mecánica de descuento del 50%.
+  // El cliente puede seleccionar el cupón cuando ya tiene puntos; el descuento
+  // aparece automáticamente al incluir en el carrito el producto que exige la recompensa.
   const canSelectReward = rewardUnlocked;
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
-  const discountAmount =
-    canApplyReward && redeemReward && selectedReward === 'second_tigrillo_half'
-      ? Math.min(subtotal, rewardDiscountValue)
-      : 0;
+  const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
   // Los puntos del pedido se calculan sobre el subtotal de los productos.
   // Se acreditan únicamente al confirmar cocina; si se canjean ahora, se descuentan entonces.
@@ -829,11 +826,7 @@ export default function App() {
       `Hola ${config.brandName}, pedido confirmado en cocina (${order.id.slice(-4).toUpperCase()}) para ${order.customerName}:`,
       ...orderLines,
       `Subtotal: ${money(order.subtotalUsd)}`,
-      ...(order.redeemedPoints > 0
-        ? [order.discountUsd > 0
-            ? `Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`
-            : `Beneficio de cortesía: ${order.rewardTitle ?? 'Recompensa de fidelidad'} · ${order.redeemedPoints} puntos canjeados`]
-        : []),
+      ...(order.discountUsd > 0 ? [`Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`] : []),
       `Total: ${money(order.totalUsd)}`,
       `Puntos ganados: +${order.earnedPoints}`,
     ].join('\n');
@@ -985,7 +978,7 @@ export default function App() {
             {
               id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
-              label: `Beneficio canjeado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts${target.discountUsd > 0 ? ` · descuento ${money(target.discountUsd)}` : ' · cortesía del negocio'}`, 
+              label: `Cupón aplicado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts · descuento ${money(target.discountUsd)}`, 
               pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
@@ -1313,11 +1306,7 @@ export default function App() {
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos. ${earnedPoints > 0 ? `Este pedido aporta +${earnedPoints} puntos estimados, que se acreditarán al confirmarlo en cocina.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? '¡Ya alcanzas los puntos! Agrega una bebida natural y podrás aplicar el cupón.' : '¡Ya alcanzas los puntos! Agrega dos Verde Tradicional y podrás aplicar el cupón.') : redeemReward
-                          ? selectedReward === 'free_drink'
-                            ? 'Cupón seleccionado: recibirás 1 bebida natural gratis. El total de tu cuenta no cambia.'
-                            : 'Cupón seleccionado: descuento aplicado al total.'
-                          : 'Ya puedes canjearlo en este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - pointsAvailableForThisOrder)} puntos. ${earnedPoints > 0 ? `Este pedido aporta +${earnedPoints} puntos estimados, que se acreditarán al confirmarlo en cocina.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? '¡Ya alcanzas los puntos! Agrega una bebida natural y podrás aplicar el cupón.' : '¡Ya alcanzas los puntos! Agrega dos Verde Tradicional y podrás aplicar el cupón.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
                       </p>
                     </div>
                   </div>
@@ -1409,32 +1398,36 @@ export default function App() {
                   <span className="text-base font-black text-[#10291A]">{money(totalToPay)}</span>
                 </div>
 
-                {cartItems.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCartOpen(true)}
-                      className="rounded-xl border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-2.5 text-[11px] font-extrabold text-[#10291A] transition hover:bg-[#EFE3CE]"
-                    >
-                      Revisar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSendToKitchen}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-extrabold shadow-md transition hover:opacity-95"
-                      style={{ backgroundColor: activeAccent, color: accentBtnText }}
-                    >
-                      <ChefHat size={13} /> Enviar a cocina
-                    </button>
-                  </div>
-                ) : (
-                  <a
-                    href="#carta"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F2618] px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:opacity-95"
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={itemCount === 0}
+                    onClick={() => setCartOpen(true)}
+                    className="rounded-xl px-3 py-2.5 text-[11px] font-extrabold transition disabled:cursor-not-allowed"
+                    style={{
+                      backgroundColor: itemCount > 0 ? '#16803D' : '#B8C1B9',
+                      color: '#FFFFFF',
+                      opacity: itemCount > 0 ? 1 : 0.62,
+                      boxShadow: itemCount > 0 ? '0 8px 18px rgba(22,128,61,0.24)' : 'none',
+                    }}
                   >
-                    Elegir de la carta <ChevronRight size={14} />
-                  </a>
-                )}
+                    Revisar pedido
+                  </button>
+                  <button
+                    type="button"
+                    disabled={itemCount === 0}
+                    onClick={handleSendToKitchen}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-extrabold transition disabled:cursor-not-allowed"
+                    style={{
+                      backgroundColor: itemCount > 0 ? '#16803D' : '#B8C1B9',
+                      color: '#FFFFFF',
+                      opacity: itemCount > 0 ? 1 : 0.62,
+                      boxShadow: itemCount > 0 ? '0 8px 18px rgba(22,128,61,0.24)' : 'none',
+                    }}
+                  >
+                    <ChefHat size={13} /> Enviar a cocina
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -1799,11 +1792,7 @@ export default function App() {
                               <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Recompensa de fidelidad'}</p>
                               <p className="text-[10px] text-emerald-800">Canje registrado en el pedido: {order.redeemedPoints} puntos</p>
                             </div>
-                            <p className="text-xs font-extrabold text-emerald-800">
-                              {order.discountUsd > 0
-                                ? `Descuento: −${money(order.discountUsd)}`
-                                : 'Entregar 1 bebida natural gratis'}
-                            </p>
+                            <p className="text-sm font-black text-emerald-800">−{money(order.discountUsd)}</p>
                           </div>
                         )}
 
@@ -2192,7 +2181,7 @@ export default function App() {
         </main>
       )}
 
-      {mode === 'client' && itemCount > 0 && (
+      {mode === 'client' && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#D8C8AE] bg-[#FFFDF9]/95 px-3 py-3 shadow-[0_-12px_38px_rgba(16,41,26,0.13)] backdrop-blur-xl sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
@@ -2226,9 +2215,15 @@ export default function App() {
             </div>
             <button
               type="button"
+              disabled={itemCount === 0}
               onClick={() => setCartOpen(true)}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-[11px] font-extrabold shadow-lg transition hover:-translate-y-0.5 sm:px-6"
-              style={{ backgroundColor: activeAccent, color: accentBtnText }}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-[11px] font-extrabold shadow-lg transition disabled:cursor-not-allowed sm:px-6"
+              style={{
+                backgroundColor: itemCount > 0 ? '#16803D' : '#B8C1B9',
+                color: '#FFFFFF',
+                opacity: itemCount > 0 ? 1 : 0.62,
+                boxShadow: itemCount > 0 ? '0 8px 20px rgba(22,128,61,0.28)' : 'none',
+              }}
             >
               Revisar pedido <ChevronRight size={15} />
             </button>
@@ -2332,15 +2327,9 @@ export default function App() {
                   <span>Subtotal</span>
                   <span>{money(subtotal)}</span>
                 </div>
-                {redeemReward && canApplyReward && selectedReward === 'free_drink' && (
-                  <div className="flex justify-between font-bold text-emerald-700">
-                    <span>Beneficio: 1 bebida natural gratis</span>
-                    <span>Cortesía</span>
-                  </div>
-                )}
                 {discountAmount > 0 && (
                   <div className="flex justify-between font-bold text-emerald-700">
-                    <span>Descuento aplicado</span>
+                    <span>Recompensa aplicada</span>
                     <span>-{money(discountAmount)}</span>
                   </div>
                 )}
@@ -2369,8 +2358,13 @@ export default function App() {
                   type="button"
                   disabled={cartItems.length === 0}
                   onClick={handleSendToKitchen}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
-                  style={{ backgroundColor: activeAccent, color: accentBtnText }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold shadow-lg transition disabled:cursor-not-allowed"
+                  style={{
+                    backgroundColor: itemCount > 0 ? '#16803D' : '#B8C1B9',
+                    color: '#FFFFFF',
+                    opacity: itemCount > 0 ? 1 : 0.62,
+                    boxShadow: itemCount > 0 ? '0 8px 20px rgba(22,128,61,0.28)' : 'none',
+                  }}
                 >
                   <ChefHat size={15} /> Enviar a cocina
                 </button>
