@@ -114,7 +114,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   locationBadge: 'Restaurant · Atención en mesa y pedidos',
   defaultAccentColor: '#14532D',
   logoCandidates: [
-    '/verdeparaempezar.jpeg',
+    '/verde-para-empezar.png',
     '/verde-para-empezar.jpg',
     '/verde-para-empezar.jpeg',
     '/verde-para-empezar.webp',
@@ -282,6 +282,33 @@ function extractDominantColorFromImage(imgElement: HTMLImageElement): string | n
   } catch {
     return null;
   }
+}
+
+function AbbaMendLogoBadge() {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (!imgFailed) {
+    return (
+      <img
+        src="/logoAbbaMend.png"
+        alt="Logo AbbaMend"
+        onError={() => setImgFailed(true)}
+        className="h-10 w-10 shrink-0 rounded-xl border border-[#D8B472] bg-[#0F2618] object-contain p-1 shadow-xs"
+        draggable={false}
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-[#D8B472] bg-[#0F2618] text-white shadow-xs">
+      <span className="text-[11px] font-black leading-none tracking-tight text-[#E7B85B]">
+        AM
+      </span>
+      <span className="mt-0.5 text-[7px] font-extrabold uppercase tracking-widest text-white/80">
+        Abba
+      </span>
+    </div>
+  );
 }
 
 function BrandWatermarkPattern({ accentColor }: { accentColor: string }) {
@@ -1787,11 +1814,14 @@ export default function App({
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2C58E] bg-[#FBF2E1] p-4">
-            <div className="flex items-center gap-2 text-[#14532D]">
-              <Database size={17} className="text-[#C88A1E]" />
-              <p className="text-[10px] font-semibold">
-                esta una versión demo, lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 0981833974
-              </p>
+            <div className="flex flex-1 items-center justify-between gap-3 text-[#14532D]">
+              <div className="flex items-center gap-2">
+                <Database size={17} className="shrink-0 text-[#C88A1E]" />
+                <p className="text-[10px] font-semibold">
+                  esta una versión demo, lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 0981833974
+                </p>
+              </div>
+              <AbbaMendLogoBadge />
             </div>
             <button
               type="button"
