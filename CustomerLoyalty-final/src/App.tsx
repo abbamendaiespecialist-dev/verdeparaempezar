@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Award,
+  Check,
   CheckCircle2,
   ChevronRight,
+  ClipboardList,
   Coffee,
   Database,
   Gift,
@@ -24,6 +26,7 @@ import {
 
 type ViewMode = 'client' | 'owner';
 type TierMode = 'auto' | 'frequent' | 'new';
+type OrderStatus = 'pending' | 'confirmed';
 
 interface CatalogItem {
   id: string;
@@ -51,6 +54,18 @@ interface PointTransaction {
   pointsDelta: number;
   amountUsd: number;
   kind: 'purchase' | 'redeem' | 'manual' | 'reset';
+}
+
+interface ConsumptionOrder {
+  id: string;
+  createdAt: string;
+  customerName: string;
+  itemsSummary: string;
+  itemCount: number;
+  amountUsd: number;
+  earnedPoints: number;
+  redeemedPoints: number;
+  status: OrderStatus;
 }
 
 interface BrandConfig {
@@ -87,6 +102,7 @@ interface RealtimeSyncAdapter {
   onSyncSnapshot?: (payload: {
     items?: CatalogItem[];
     loyalty?: LoyaltySettings;
+    orders?: ConsumptionOrder[];
     customerPoints?: number;
     customerVisits?: number;
     totalSpend?: number;
@@ -115,6 +131,7 @@ const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   defaultAccentColor: '#14532D',
   logoCandidates: [
     '/verdeparaempezar.jpeg',
+    '/verde-para-empezar.png',
     '/verde-para-empezar.jpg',
     '/verde-para-empezar.jpeg',
     '/verde-para-empezar.webp',
@@ -293,18 +310,18 @@ function AbbaMendLogoBadge() {
         src="/logoAbbaMend.png"
         alt="Logo AbbaMend"
         onError={() => setImgFailed(true)}
-        className="h-10 w-10 shrink-0 rounded-xl border border-[#D8B472] bg-[#0F2618] object-contain p-1 shadow-xs"
+        className="h-10 w-10 shrink-0 rounded-xl border border-[#D8B472] bg-transparent object-contain p-0.5 mix-blend-multiply"
         draggable={false}
       />
     );
   }
 
   return (
-    <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-[#D8B472] bg-[#0F2618] text-white shadow-xs">
-      <span className="text-[11px] font-black leading-none tracking-tight text-[#E7B85B]">
+    <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-[#D8B472] bg-[#FFFDF9] text-[#14532D]">
+      <span className="text-[11px] font-black leading-none tracking-tight text-[#14532D]">
         AM
       </span>
-      <span className="mt-0.5 text-[7px] font-extrabold uppercase tracking-widest text-white/80">
+      <span className="mt-0.5 text-[7px] font-extrabold uppercase tracking-widest text-[#9A6710]">
         Abba
       </span>
     </div>
@@ -520,11 +537,15 @@ export default function App({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
 
+  const [customerName, setCustomerName] = useState<string>(
+    VERDE_PARA_EMPEZAR_CONFIG.defaultCustomerName
+  );
   const [customerPoints, setCustomerPoints] = useState<number>(0);
   const [customerVisits, setCustomerVisits] = useState<number>(0);
   const [totalSpend, setTotalSpend] = useState<number>(0);
   const [tierOverride, setTierOverride] = useState<TierMode>('auto');
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
+  const [orders, setOrders] = useState<ConsumptionOrder[]>([]);
   const [redeemReward, setRedeemReward] = useState(false);
   const [orderMessage, setOrderMessage] = useState('');
 
@@ -543,6 +564,7 @@ export default function App({
     realtimeAdapter.onSyncSnapshot({
       items: config.items,
       loyalty: config.loyalty,
+      orders,
       customerPoints,
       customerVisits,
       totalSpend,
@@ -551,6 +573,7 @@ export default function App({
     realtimeAdapter,
     config.items,
     config.loyalty,
+    orders,
     customerPoints,
     customerVisits,
     totalSpend,
@@ -686,19 +709,19 @@ export default function App({
   const pointsAfterOrder =
     rewardUnlocked && redeemReward ? projectedPoints - rewardGoal : projectedPoints;
 
-  const buildWhatsappUrl = () => {
+  const buildWhatsappUrl = (activeClientName: string) => {
     const phone = config.whatsappPhone.replace(/\D/g, '');
     const orderLines = cartItems.map(
       ({ item, quantity }) => `• ${quantity} x ${item.name} — ${money(item.price * quantity)}`
     );
     const message = [
-      `Hola ${config.brandName}, quisiera realizar este pedido:`,
+      `Hola ${config.brandName}, soy ${activeClientName} y quisiera realizar este pedido:`,
       ...orderLines,
       `Subtotal: ${money(subtotal)}`,
       ...(discountAmount > 0 ? [`Recompensa aplicada: -${money(discountAmount)}`] : []),
       `Total: ${money(totalToPay)}`,
-      `Puntos ganados: +${earnedPoints}`,
-      `Saldo acumulado: ${pointsAfterOrder} pts`,
+      `Puntos estimados: +${earnedPoints}`,
+      `Saldo proyectado: ${pointsAfterOrder} pts`,
     ].join('\n');
 
     return phone.length >= 8
@@ -720,47 +743,82 @@ export default function App({
     });
   };
 
-  const handleCheckout = () => {
-    if (cartItems.length === 0) return;
-
-    const whatsappUrl = buildWhatsappUrl();
-    const didRedeem = rewardUnlocked && redeemReward;
-    const netDelta = didRedeem ? earnedPoints - rewardGoal : earnedPoints;
+  const applyConfirmedOrderToAccount = (order: ConsumptionOrder) => {
+    const netDelta = order.earnedPoints - order.redeemedPoints;
+    const nextPoints = Math.max(0, customerPoints + netDelta);
 
     const newEntries: PointTransaction[] = [
       {
-        id: `tx-${Date.now()}-1`,
+        id: `tx-${order.id}-1`,
         createdAt: nowTimeLabel(),
-        label: `Pedido (${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}) · ${money(totalToPay)}`,
-        pointsDelta: earnedPoints,
-        amountUsd: totalToPay,
+        label: `Orden ${order.id.slice(-4).toUpperCase()} (${order.customerName}) · ${money(order.amountUsd)}`,
+        pointsDelta: order.earnedPoints,
+        amountUsd: order.amountUsd,
         kind: 'purchase',
       },
-      ...(didRedeem
+      ...(order.redeemedPoints > 0
         ? [
             {
-              id: `tx-${Date.now()}-2`,
+              id: `tx-${order.id}-2`,
               createdAt: nowTimeLabel(),
               label: `Canje: ${config.loyalty.rewardTitle}`,
-              pointsDelta: -rewardGoal,
-              amountUsd: -discountAmount,
+              pointsDelta: -order.redeemedPoints,
+              amountUsd: 0,
               kind: 'redeem' as const,
             },
           ]
         : []),
     ];
 
-    setCustomerPoints((prev) => Math.max(0, prev + netDelta));
+    setCustomerPoints(nextPoints);
     setCustomerVisits((prev) => prev + 1);
-    setTotalSpend((prev) => Number((prev + totalToPay).toFixed(2)));
+    setTotalSpend((prev) => Number((prev + order.amountUsd).toFixed(2)));
     setTransactions((prev) => [...newEntries, ...prev]);
+    return nextPoints;
+  };
+
+  const handleConfirmOrder = (orderId: string) => {
+    const target = orders.find((o) => o.id === orderId);
+    if (!target || target.status === 'confirmed') return;
+
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: 'confirmed' } : o))
+    );
+    const updatedPts = applyConfirmedOrderToAccount(target);
+    setOrderMessage(
+      `Orden ${orderId.slice(-4).toUpperCase()} confirmada: +${money(target.amountUsd)} asignados al consumo y saldo actualizado a ${updatedPts} pts.`
+    );
+  };
+
+  const handleCheckout = () => {
+    if (cartItems.length === 0) return;
+
+    const activeClientName = customerName.trim() || config.defaultCustomerName;
+    const didRedeem = rewardUnlocked && redeemReward;
+    const whatsappUrl = buildWhatsappUrl(activeClientName);
+
+    const createdOrder: ConsumptionOrder = {
+      id: `ord-${Date.now()}`,
+      createdAt: nowTimeLabel(),
+      customerName: activeClientName,
+      itemsSummary: cartItems
+        .map(({ item, quantity }) => `${quantity}× ${item.name}`)
+        .join(', '),
+      itemCount,
+      amountUsd: totalToPay,
+      earnedPoints,
+      redeemedPoints: didRedeem ? rewardGoal : 0,
+      status: 'pending',
+    };
+
+    setOrders((prev) => [createdOrder, ...prev]);
     setRedeemReward(false);
     setCart({});
     setCartOpen(false);
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     setOrderMessage(
-      `Pedido registrado (+${earnedPoints} pts${didRedeem ? `, -${rewardGoal} pts canjeados` : ''}). Saldo actual: ${Math.max(0, customerPoints + netDelta)} pts.`
+      `Orden enviada (${money(totalToPay)} · +${earnedPoints} pts). Ya aparece en el Centro de gestión para confirmar el consumo en tiempo real.`
     );
   };
 
@@ -794,10 +852,11 @@ export default function App({
     setTotalSpend(0);
     setTierOverride('auto');
     setTransactions([]);
+    setOrders([]);
     setRedeemReward(false);
     setCart({});
     setCartOpen(false);
-    setOrderMessage('Sistema de puntos y consumo reiniciado a 0.');
+    setOrderMessage('Sistema de órdenes, puntos y consumo reiniciado a 0.');
     setSelectedCategory('Todos');
     setSearchTerm('');
   };
@@ -809,6 +868,8 @@ export default function App({
     }
     return <UtensilsCrossed size={20} />;
   };
+
+  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FBF5EC] pb-28 text-[#10291A] selection:bg-[#C88A1E]/30 selection:text-[#10291A]">
@@ -873,7 +934,7 @@ export default function App({
               <button
                 type="button"
                 onClick={() => setMode('owner')}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
+                className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
                   mode === 'owner'
                     ? 'bg-[#C88A1E] text-white shadow-lg shadow-[#C88A1E]/25'
                     : 'text-white/70 hover:bg-white/10 hover:text-white'
@@ -882,6 +943,11 @@ export default function App({
                 <SlidersHorizontal size={14} />
                 <span className="hidden sm:inline">Centro de gestión</span>
                 <span className="sm:hidden">Gestión</span>
+                {pendingOrdersCount > 0 && (
+                  <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-300 px-1 text-[9px] font-black text-[#0F2618]">
+                    {pendingOrdersCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -1028,7 +1094,7 @@ export default function App({
                 <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#B7CBBF]">
-                      {config.clientLabel}: {config.defaultCustomerName} · Consumo:{' '}
+                      {config.clientLabel}: {customerName || config.defaultCustomerName} · Consumo:{' '}
                       {money(projectedSpend)}
                     </p>
                     <div className="mt-1 flex items-baseline gap-2">
@@ -1114,7 +1180,7 @@ export default function App({
                     <div>
                       <p className="text-xs font-black text-[#10291A]">Pedido rápido por WhatsApp</p>
                       <p className="text-[10px] text-[#5B7264]">
-                        Se arma en vivo con lo que elijas de la carta
+                        Se envía a gestión y WhatsApp en vivo
                       </p>
                     </div>
                   </div>
@@ -1125,7 +1191,19 @@ export default function App({
                   )}
                 </div>
 
-                <div className="mt-4 max-h-40 space-y-2 overflow-y-auto pr-1">
+                <label className="mt-3 block">
+                  <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wider text-[#5B7264]">
+                    Nombre del {config.clientLabel.toLowerCase()}
+                  </span>
+                  <input
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder={config.defaultCustomerName}
+                    className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/70 px-3 py-2 text-xs font-semibold text-[#10291A] outline-none focus:border-[#14532D]"
+                  />
+                </label>
+
+                <div className="mt-3 max-h-36 space-y-2 overflow-y-auto pr-1">
                   {cartItems.length > 0 ? (
                     cartItems.map(({ item, quantity }) => (
                       <div
@@ -1146,7 +1224,7 @@ export default function App({
                       </div>
                     ))
                   ) : (
-                    <div className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/55 px-3 py-6 text-center text-[11px] text-[#5B7264]">
+                    <div className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/55 px-3 py-5 text-center text-[11px] text-[#5B7264]">
                       Agrega platos o bebidas de la carta para ver tu pedido aquí y enviarlo por
                       WhatsApp.
                     </div>
@@ -1383,7 +1461,7 @@ export default function App({
                 Centro de gestión
               </h1>
               <p className="mt-1 text-xs text-[#5B7264]">
-                Control directo de puntos, visitas, consumo, movimientos y disponibilidad de la carta.
+                Confirma órdenes de consumo, asigna puntos/visitas en tiempo real y gestiona la carta.
               </p>
             </div>
             <button
@@ -1395,8 +1473,108 @@ export default function App({
             </button>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[0.78fr_1.22fr]">
+          {orderMessage && (
+            <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm">
+              <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-700" size={20} />
+              <div className="flex-1">
+                <p className="text-xs font-extrabold">Sincronización en tiempo real</p>
+                <p className="mt-1 text-xs leading-5">{orderMessage}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrderMessage('')}
+                aria-label="Cerrar mensaje"
+                className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+
+          <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
             <div className="space-y-5">
+              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                      style={{ backgroundColor: `${activeAccent}1A`, color: activeAccent }}
+                    >
+                      <ClipboardList size={19} />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-black text-[#10291A]">Órdenes de consumo</h2>
+                      <p className="text-[10px] text-[#788C80]">
+                        Confirma para asignar consumo, visita y puntos
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-[#F7E9CE] px-2.5 py-1 text-[10px] font-extrabold text-[#9A6710]">
+                    {orders.length} {orders.length === 1 ? 'orden' : 'órdenes'}
+                  </span>
+                </div>
+
+                <div className="mt-4 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                  {orders.length > 0 ? (
+                    orders.map((order) => {
+                      const isConfirmed = order.status === 'confirmed';
+                      return (
+                        <div
+                          key={order.id}
+                          className="rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-[#10291A]">
+                                {order.customerName} ·{' '}
+                                <span style={{ color: activeAccent }}>
+                                  {money(order.amountUsd)}
+                                </span>
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-[#5B7264]">
+                                {order.createdAt} · +{order.earnedPoints} pts
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                                isConfirmed
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-900'
+                              }`}
+                            >
+                              {isConfirmed ? 'Confirmado' : 'Pendiente'}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[11px] leading-4 text-[#284734]">
+                            {order.itemsSummary}
+                          </p>
+                          <div className="mt-2.5 flex justify-end">
+                            {!isConfirmed ? (
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmOrder(order.id)}
+                                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[10px] font-extrabold shadow-xs transition hover:opacity-95"
+                                style={{ backgroundColor: activeAccent, color: accentBtnText }}
+                              >
+                                <Check size={12} /> Confirmar pedido
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                                <CheckCircle2 size={12} /> Consumo asignado
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
+                      Sin órdenes aún. Envía un pedido desde la carta para confirmarlo aquí.
+                    </p>
+                  )}
+                </div>
+              </section>
+
               <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
@@ -1411,7 +1589,7 @@ export default function App({
                   </div>
                 </div>
 
-                <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+                <div className="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
                   {transactions.length > 0 ? (
                     transactions.map((tx) => (
                       <div
@@ -1435,7 +1613,7 @@ export default function App({
                     ))
                   ) : (
                     <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
-                      Sin movimientos aún. Realiza un pedido en la carta para ver cómo acumula puntos.
+                      Sin movimientos confirmados aún. Confirma una orden para sumar puntos.
                     </p>
                   )}
                 </div>
@@ -1818,7 +1996,7 @@ export default function App({
               <div className="flex items-center gap-2">
                 <Database size={17} className="shrink-0 text-[#C88A1E]" />
                 <p className="text-[10px] font-semibold">
-                  esta una versión demo, lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 0981833974
+                  Esta es una versión demo lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 981833974
                 </p>
               </div>
               <AbbaMendLogoBadge />
@@ -1910,6 +2088,18 @@ export default function App({
               </button>
             </div>
             <div className="max-h-[55vh] space-y-3 overflow-y-auto p-5 sm:p-6">
+              <label className="block">
+                <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wider text-[#5B7264]">
+                  Nombre del {config.clientLabel.toLowerCase()}
+                </span>
+                <input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={config.defaultCustomerName}
+                  className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/70 px-3.5 py-2.5 text-xs font-semibold text-[#10291A] outline-none focus:border-[#14532D]"
+                />
+              </label>
+
               {cartItems.map(({ item, quantity }) => (
                 <div
                   key={item.id}
@@ -1970,7 +2160,8 @@ export default function App({
                   <span>{money(totalToPay)}</span>
                 </div>
                 <p className="text-[10px] font-bold text-[#14532D]">
-                  Con este pedido sumarías +{earnedPoints} puntos (total: {pointsAfterOrder} pts).
+                  Al confirmar este pedido sumarías +{earnedPoints} puntos (total: {pointsAfterOrder}{' '}
+                  pts).
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
