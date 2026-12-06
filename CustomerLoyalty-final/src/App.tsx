@@ -789,8 +789,8 @@ export default function App() {
     .filter((order) => order.status === 'pending_kitchen')
     .reduce((total, order) => total + order.redeemedPoints, 0);
   const availablePoints = Math.max(0, customerPoints - reservedPoints);
-  // Los puntos del pedido actual no se pueden usar para canjearlo antes de confirmarse.
-  const rewardUnlocked = availablePoints >= selectedRewardCost;
+  // Se permite completar el requisito con los puntos estimados del pedido actual.
+  const rewardUnlocked = availablePoints + estimatedEarnedPoints >= selectedRewardCost;
   const freeDrinkCandidate = cartItems
     .filter(({ item }) => item.category.toLowerCase().includes('bebida'))
     .sort((a, b) => a.item.price - b.item.price)[0];
