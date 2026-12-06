@@ -813,7 +813,6 @@ export default function App() {
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
   const isGiftActive = canApplyReward && redeemReward;
   // Sin descuento monetario sobre la cuenta: se conserva el ingreso íntegro del pedido.
-  const discountAmount = 0;
   const totalToPay = subtotal;
   const earnedPoints = Math.floor(totalToPay * config.loyalty.pointsPerDollar);
   const progressWidth = Math.min(100, (availablePoints / rewardGoal) * 100);
