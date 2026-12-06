@@ -779,9 +779,17 @@ export default function App() {
     });
   };
 
+  // Lógica económica/administrativa: los beneficios son obsequios/cortesías del negocio
+  // y NO restan dinero a la cuenta ni reducen los ingresos registrados del pedido.
   const rewardOptions = {
-    free_drink: { points: Math.max(250, config.loyalty.rewardGoal), title: 'Una bebida natural gratis' },
-    second_tigrillo_half: { points: 300, title: '50% de descuento en tu segundo tigrillo' },
+    free_drink: {
+      points: Math.max(250, config.loyalty.rewardGoal),
+      title: 'Obsequio: Bebida natural de cortesía',
+    },
+    second_tigrillo_half: {
+      points: 300,
+      title: 'Obsequio: 50% de cortesía en tu segundo tigrillo',
+    },
   } as const;
   const selectedRewardCost = rewardOptions[selectedReward].points;
   // Reservar puntos de pedidos pendientes evita canjear el mismo saldo dos veces.
@@ -800,19 +808,14 @@ export default function App() {
   const rewardEligibleInCart = selectedReward === 'free_drink'
     ? Boolean(freeDrinkCandidate)
     : Boolean(tigrilloCandidate);
-  const rewardDiscountValue = selectedReward === 'free_drink'
-    ? (freeDrinkCandidate?.item.price ?? 0)
-    : (tigrilloCandidate?.item.price ?? 0) / 2;
   const rewardGoal = selectedRewardCost;
-  // El cliente puede seleccionar el cupón cuando ya tiene puntos; el descuento
-  // aparece automáticamente al incluir en el carrito el producto que exige la recompensa.
   const canSelectReward = rewardUnlocked;
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
-  const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
-  const totalToPay = Math.max(0, subtotal - discountAmount);
+  const isGiftActive = canApplyReward && redeemReward;
+  // Sin descuento monetario sobre la cuenta: se conserva el ingreso íntegro del pedido.
+  const discountAmount = 0;
+  const totalToPay = subtotal;
   const earnedPoints = Math.floor(totalToPay * config.loyalty.pointsPerDollar);
-  // Solo los puntos ya confirmados en cocina habilitan el canje.
-  // Los puntos del pedido actual se muestran aparte y no se suman al saldo disponible.
   const progressWidth = Math.min(100, (availablePoints / rewardGoal) * 100);
 
   const buildOrderWhatsappUrl = (order: KitchenOrder) => {
@@ -824,7 +827,7 @@ export default function App() {
       `Hola ${config.brandName}, pedido confirmado en cocina (${order.id.slice(-4).toUpperCase()}) para ${order.customerName}:`,
       ...orderLines,
       `Subtotal: ${money(order.subtotalUsd)}`,
-      ...(order.discountUsd > 0 ? [`Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`] : []),
+      ...(order.rewardTitle ? [`Obsequio de cortesía incluido: ${order.rewardTitle} (${order.redeemedPoints} puntos canjeados · Sin rebaja en cuenta)`] : []),
       `Total: ${money(order.totalUsd)}`,
       `Puntos ganados: +${order.earnedPoints}`,
     ].join('\n');
@@ -862,10 +865,10 @@ export default function App() {
       setStatusNotice({
         type: 'error',
         text: !rewardUnlocked
-          ? `No tienes puntos suficientes para canjear esta recompensa. Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos.`
+          ? `No tienes puntos suficientes para canjear este obsequio. Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos.`
           : selectedReward === 'free_drink'
-            ? 'Para aplicar el cupón de bebida gratis, agrega una bebida natural al pedido.'
-            : 'Para aplicar el cupón, agrega al menos dos unidades del Verde Tradicional.',
+            ? 'Para recibir el obsequio de bebida natural de cortesía, agrega una bebida natural al pedido.'
+            : 'Para recibir el obsequio en el segundo tigrillo, agrega al menos dos unidades del Verde Tradicional.',
       });
       return;
     }
@@ -885,8 +888,8 @@ export default function App() {
       })),
       itemCount,
       subtotalUsd: subtotal,
-      discountUsd: discountAmount,
-      totalUsd: totalToPay,
+      discountUsd: 0,
+      totalUsd: subtotal,
       earnedPoints,
       redeemedPoints: didRedeem ? selectedRewardCost : 0,
       rewardTitle: didRedeem ? rewardOptions[selectedReward].title : undefined,
@@ -901,7 +904,7 @@ export default function App() {
     setCartOpen(false);
     setStatusNotice({
       type: 'info',
-      text: `Pedido enviado a Cocina (${money(totalToPay)}). ${didRedeem ? `Cupón aplicado: ${rewardOptions[selectedReward].title} · ${selectedRewardCost} puntos. ` : ''}Cocina debe validar existencias y confirmar el pedido antes de enviarlo a WhatsApp.`,
+      text: `Pedido enviado a Cocina (${money(subtotal)}). ${didRedeem ? `Obsequio registrado: ${rewardOptions[selectedReward].title} (${selectedRewardCost} pts · sin afectar la cuenta). ` : ''}Cocina debe validar existencias y confirmar el pedido antes de enviarlo a WhatsApp.`,
     });
   };
 
@@ -976,7 +979,7 @@ export default function App() {
             {
               id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
-              label: `Cupón aplicado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts · descuento ${money(target.discountUsd)}`, 
+              label: `Canje de obsequio: ${target.rewardTitle ?? 'Cortesía de fidelidad'} · ${target.redeemedPoints} pts`,
               pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
@@ -1284,8 +1287,8 @@ export default function App() {
                     className={`rounded-2xl border p-3 text-left transition ${selectedReward === 'free_drink' ? 'border-[#E7B85B] bg-[#E7B85B]/15 ring-1 ring-[#E7B85B]/50' : 'border-white/15 bg-white/5 hover:bg-white/10'}`}
                   >
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">{rewardOptions.free_drink.points} puntos</p>
-                    <p className="mt-1 text-xs font-bold text-white">Una bebida natural gratis</p>
-                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Se aplica a una bebida incluida en tu pedido.</p>
+                    <p className="mt-1 text-xs font-bold text-white">Bebida natural de obsequio</p>
+                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Cortesía del negocio al incluir una bebida natural.</p>
                   </button>
                   <button
                     type="button"
@@ -1293,18 +1296,18 @@ export default function App() {
                     className={`rounded-2xl border p-3 text-left transition ${selectedReward === 'second_tigrillo_half' ? 'border-[#E7B85B] bg-[#E7B85B]/15 ring-1 ring-[#E7B85B]/50' : 'border-white/15 bg-white/5 hover:bg-white/10'}`}
                   >
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">300 puntos</p>
-                    <p className="mt-1 text-xs font-bold text-white">50% en tu segundo tigrillo</p>
-                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Debes incluir dos unidades del Verde Tradicional.</p>
+                    <p className="mt-1 text-xs font-bold text-white">50% de cortesía en 2.º tigrillo</p>
+                    <p className="mt-1 text-[10px] text-[#C6D8CD]">Obsequio al pedir dos Verde Tradicional.</p>
                   </button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7B85B]/25 bg-[#E7B85B]/[0.08] p-3">
                   <div className="flex items-center gap-2">
                     <Gift size={17} className="shrink-0 text-[#E7B85B]" />
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Obsequio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos confirmados. ${earnedPoints > 0 ? `Los +${earnedPoints} de este pedido estarán disponibles cuando cocina lo confirme.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Cupón disponible. Agrega una bebida natural y el descuento se aplicará automáticamente.' : 'Cupón disponible. Agrega dos Verde Tradicional y el descuento se aplicará automáticamente.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos confirmados. ${earnedPoints > 0 ? `Los +${earnedPoints} de este pedido estarán disponibles cuando cocina lo confirme.` : ''}` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Obsequio disponible. Agrega una bebida natural y se incluirá como cortesía sin alterar tu cuenta.' : 'Obsequio disponible. Agrega dos Verde Tradicional y se incluirá como cortesía sin alterar tu cuenta.') : redeemReward ? 'Obsequio activado: se entregará de cortesía sin descontar dinero a la cuenta.' : 'Ya puedes activar este obsequio en tu pedido.'}
                       </p>
                     </div>
                   </div>
@@ -1320,7 +1323,7 @@ export default function App() {
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
-                    {redeemReward ? (canApplyReward ? 'Cupón aplicado ✓' : 'Canje seleccionado') : 'Canjear cupón'}
+                    {redeemReward ? (isGiftActive ? 'Obsequio activo ✓' : 'Canje seleccionado') : 'Canjear obsequio'}
                   </button>
                 </div>
               </div>
@@ -1786,11 +1789,11 @@ export default function App() {
                         {order.redeemedPoints > 0 && (
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
                             <div>
-                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Cupón aplicado por el cliente antes del envío</p>
-                              <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Recompensa de fidelidad'}</p>
-                              <p className="text-[10px] text-emerald-800">Canje registrado en el pedido: {order.redeemedPoints} puntos</p>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Obsequio de cortesía activado por el cliente</p>
+                              <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Obsequio de fidelidad'}</p>
+                              <p className="text-[10px] text-emerald-800">Canje registrado: {order.redeemedPoints} puntos · Sin rebaja en la cuenta</p>
                             </div>
-                            <p className="text-sm font-black text-emerald-800">−{money(order.discountUsd)}</p>
+                            <p className="text-xs font-black text-emerald-800">Cortesía</p>
                           </div>
                         )}
 
@@ -2207,8 +2210,8 @@ export default function App() {
               <p className="text-[10px] font-bold text-[#14532D]">
                 +{earnedPoints} puntos estimados
               </p>
-              {discountAmount > 0 && (
-                <p className="text-[9px] text-[#5B7264]">Recompensa aplicada</p>
+              {isGiftActive && (
+                <p className="text-[9px] font-bold text-emerald-700">Obsequio de cortesía activo</p>
               )}
             </div>
             <button
@@ -2325,10 +2328,10 @@ export default function App() {
                   <span>Subtotal</span>
                   <span>{money(subtotal)}</span>
                 </div>
-                {discountAmount > 0 && (
+                {isGiftActive && (
                   <div className="flex justify-between font-bold text-emerald-700">
-                    <span>Recompensa aplicada</span>
-                    <span>-{money(discountAmount)}</span>
+                    <span>{rewardOptions[selectedReward].title}</span>
+                    <span>Cortesía ($0.00 rebaja)</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-[#D8C8AE] pt-3 text-base font-black text-[#10291A]">
