@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 
 type ViewMode = 'client' | 'owner';
-type TierMode = 'auto' | 'frequent' | 'new';
 type OrderStatus = 'pending' | 'confirmed';
 
 interface CatalogItem {
@@ -106,6 +105,7 @@ interface RealtimeSyncAdapter {
     customerPoints?: number;
     customerVisits?: number;
     totalSpend?: number;
+    isFrequentCustomer?: boolean;
   }) => void;
 }
 
@@ -543,7 +543,6 @@ export default function App({
   const [customerPoints, setCustomerPoints] = useState<number>(0);
   const [customerVisits, setCustomerVisits] = useState<number>(0);
   const [totalSpend, setTotalSpend] = useState<number>(0);
-  const [tierOverride, setTierOverride] = useState<TierMode>('auto');
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
   const [orders, setOrders] = useState<ConsumptionOrder[]>([]);
   const [redeemReward, setRedeemReward] = useState(false);
@@ -558,6 +557,66 @@ export default function App({
   const activeAccent = accentColor || config.defaultAccentColor;
   const accentBtnText = getContrastTextColor(activeAccent);
 
+  const visibleItems = useMemo(() => {
+    const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es');
+    return config.items.filter((item) => {
+      const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
+      const matchesSearch =
+        !normalizedSearch ||
+        `${item.name} ${item.description} ${item.category}`
+          .toLocaleLowerCase('es')
+          .includes(normalizedSearch);
+      return matchesCategory && matchesSearch;
+    });
+  }, [config.items, searchTerm, selectedCategory]);
+
+  const cartItems = useMemo(
+    () =>
+      Object.entries(cart)
+        .map(([id, quantity]) => {
+          const item = config.items.find((entry) => entry.id === id);
+          return item && quantity > 0 && item.available ? { item, quantity } : null;
+        })
+        .filter((entry): entry is { item: CatalogItem; quantity: number } => entry !== null),
+    [cart, config.items]
+  );
+
+  const itemCount = cartItems.reduce((total, entry) => total + entry.quantity, 0);
+  const subtotal = cartItems.reduce((total, entry) => total + entry.item.price * entry.quantity, 0);
+  const earnedPoints = Math.floor(subtotal * config.loyalty.pointsPerDollar);
+  const projectedPoints = customerPoints + earnedPoints;
+  const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
+  const projectedSpend = Number((totalSpend + subtotal).toFixed(2));
+
+  // Evaluación automática en tiempo real según visitas, consumo acumulado o meta de puntos
+  const isFrequentCustomer = useMemo(() => {
+    const meetsVisits = customerVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold);
+    const meetsSpend = totalSpend >= Math.max(0, config.loyalty.frequentSpendThreshold);
+    const meetsPoints = customerPoints >= Math.max(1, config.loyalty.rewardGoal);
+    return meetsVisits || meetsSpend || meetsPoints;
+  }, [
+    customerVisits,
+    config.loyalty.frequentVisitsThreshold,
+    totalSpend,
+    config.loyalty.frequentSpendThreshold,
+    customerPoints,
+    config.loyalty.rewardGoal,
+  ]);
+
+  const projectedIsFrequent = useMemo(() => {
+    const meetsVisits = projectedVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold);
+    const meetsSpend = projectedSpend >= Math.max(0, config.loyalty.frequentSpendThreshold);
+    const meetsPoints = projectedPoints >= Math.max(1, config.loyalty.rewardGoal);
+    return meetsVisits || meetsSpend || meetsPoints;
+  }, [
+    projectedVisits,
+    config.loyalty.frequentVisitsThreshold,
+    projectedSpend,
+    config.loyalty.frequentSpendThreshold,
+    projectedPoints,
+    config.loyalty.rewardGoal,
+  ]);
+
   useEffect(() => {
     if (!realtimeAdapter?.enabled || !realtimeAdapter.onSyncSnapshot) return;
 
@@ -568,6 +627,7 @@ export default function App({
       customerPoints,
       customerVisits,
       totalSpend,
+      isFrequentCustomer,
     });
   }, [
     realtimeAdapter,
@@ -577,6 +637,7 @@ export default function App({
     customerPoints,
     customerVisits,
     totalSpend,
+    isFrequentCustomer,
   ]);
 
   const handleSaveAccent = (hex: string) => {
@@ -650,56 +711,6 @@ export default function App({
     });
   };
 
-  const visibleItems = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es');
-    return config.items.filter((item) => {
-      const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
-      const matchesSearch =
-        !normalizedSearch ||
-        `${item.name} ${item.description} ${item.category}`
-          .toLocaleLowerCase('es')
-          .includes(normalizedSearch);
-      return matchesCategory && matchesSearch;
-    });
-  }, [config.items, searchTerm, selectedCategory]);
-
-  const cartItems = useMemo(
-    () =>
-      Object.entries(cart)
-        .map(([id, quantity]) => {
-          const item = config.items.find((entry) => entry.id === id);
-          return item && quantity > 0 && item.available ? { item, quantity } : null;
-        })
-        .filter((entry): entry is { item: CatalogItem; quantity: number } => entry !== null),
-    [cart, config.items]
-  );
-
-  const itemCount = cartItems.reduce((total, entry) => total + entry.quantity, 0);
-  const subtotal = cartItems.reduce((total, entry) => total + entry.item.price * entry.quantity, 0);
-  const earnedPoints = Math.floor(subtotal * config.loyalty.pointsPerDollar);
-  const projectedPoints = customerPoints + earnedPoints;
-  const projectedVisits = customerVisits + (itemCount > 0 ? 1 : 0);
-  const projectedSpend = Number((totalSpend + subtotal).toFixed(2));
-
-  const isFrequentCustomer = useMemo(() => {
-    if (tierOverride === 'frequent') return true;
-    if (tierOverride === 'new') return false;
-
-    const meetsVisits = projectedVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold);
-    const meetsSpend = projectedSpend >= Math.max(0, config.loyalty.frequentSpendThreshold);
-    const meetsPoints = projectedPoints >= Math.max(1, config.loyalty.rewardGoal);
-
-    return meetsVisits || meetsSpend || meetsPoints;
-  }, [
-    tierOverride,
-    projectedVisits,
-    config.loyalty.frequentVisitsThreshold,
-    projectedSpend,
-    config.loyalty.frequentSpendThreshold,
-    projectedPoints,
-    config.loyalty.rewardGoal,
-  ]);
-
   const rewardGoal = Math.max(1, config.loyalty.rewardGoal);
   const rewardUnlocked = projectedPoints >= rewardGoal;
   const progressWidth = Math.min(100, (projectedPoints / rewardGoal) * 100);
@@ -746,6 +757,12 @@ export default function App({
   const applyConfirmedOrderToAccount = (order: ConsumptionOrder) => {
     const netDelta = order.earnedPoints - order.redeemedPoints;
     const nextPoints = Math.max(0, customerPoints + netDelta);
+    const nextVisits = customerVisits + 1;
+    const nextSpend = Number((totalSpend + order.amountUsd).toFixed(2));
+    const becomesFrequent =
+      nextVisits >= Math.max(1, config.loyalty.frequentVisitsThreshold) ||
+      nextSpend >= Math.max(0, config.loyalty.frequentSpendThreshold) ||
+      nextPoints >= Math.max(1, config.loyalty.rewardGoal);
 
     const newEntries: PointTransaction[] = [
       {
@@ -771,10 +788,16 @@ export default function App({
     ];
 
     setCustomerPoints(nextPoints);
-    setCustomerVisits((prev) => prev + 1);
-    setTotalSpend((prev) => Number((prev + order.amountUsd).toFixed(2)));
+    setCustomerVisits(nextVisits);
+    setTotalSpend(nextSpend);
     setTransactions((prev) => [...newEntries, ...prev]);
-    return nextPoints;
+
+    return {
+      nextPoints,
+      nextSpend,
+      nextVisits,
+      tierLabel: becomesFrequent ? 'Cliente Frecuente' : 'Cliente Nuevo',
+    };
   };
 
   const handleConfirmOrder = (orderId: string) => {
@@ -784,9 +807,9 @@ export default function App({
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: 'confirmed' } : o))
     );
-    const updatedPts = applyConfirmedOrderToAccount(target);
+    const summary = applyConfirmedOrderToAccount(target);
     setOrderMessage(
-      `Orden ${orderId.slice(-4).toUpperCase()} confirmada: +${money(target.amountUsd)} asignados al consumo y saldo actualizado a ${updatedPts} pts.`
+      `Orden ${orderId.slice(-4).toUpperCase()} confirmada: consumo total ${money(summary.nextSpend)}, ${summary.nextPoints} pts y estado automático "${summary.tierLabel}".`
     );
   };
 
@@ -850,7 +873,6 @@ export default function App({
     setCustomerPoints(0);
     setCustomerVisits(0);
     setTotalSpend(0);
-    setTierOverride('auto');
     setTransactions([]);
     setOrders([]);
     setRedeemReward(false);
@@ -1081,13 +1103,13 @@ export default function App({
 
                   <span
                     className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                      isFrequentCustomer
+                      projectedIsFrequent
                         ? 'bg-[#E7B85B] text-[#0F2618]'
                         : 'border border-white/15 bg-white/10 text-[#F3CE7E]'
                     }`}
                   >
-                    {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} · {projectedVisits}{' '}
-                    {projectedVisits === 1 ? 'visita' : 'visitas'}
+                    {projectedIsFrequent ? 'Cliente Frecuente' : 'Cliente Nuevo'} ·{' '}
+                    {projectedVisits} {projectedVisits === 1 ? 'visita' : 'visitas'}
                   </span>
                 </div>
 
@@ -1632,7 +1654,7 @@ export default function App({
                         Fidelización, visitas y estado del cliente
                       </h2>
                       <p className="text-[10px] text-[#788C80]">
-                        Asigna visitas/consumo o define si el cliente es Nuevo o Frecuente
+                        Asignación automática en tiempo real según visitas, consumo o puntos
                       </p>
                     </div>
                   </div>
@@ -1648,49 +1670,23 @@ export default function App({
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3">
                   <div>
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
-                      Estado asignado al cliente actual
+                      Estado asignado automáticamente en tiempo real
                     </p>
                     <p className="mt-0.5 text-xs font-bold text-[#10291A]">
-                      {isFrequentCustomer ? 'Frecuente' : 'Nuevo'} · {customerPoints} pts ·{' '}
-                      {customerVisits} {customerVisits === 1 ? 'visita' : 'visitas'} ·{' '}
-                      {money(totalSpend)}
+                      {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} ·{' '}
+                      {customerPoints} pts · {customerVisits}{' '}
+                      {customerVisits === 1 ? 'visita' : 'visitas'} · {money(totalSpend)}
                     </p>
                   </div>
-                  <div className="flex rounded-xl border border-[#D8C8AE] bg-white p-1">
-                    <button
-                      type="button"
-                      onClick={() => setTierOverride('auto')}
-                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
-                        tierOverride === 'auto'
-                          ? 'bg-[#0F2618] text-white'
-                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
-                      }`}
-                    >
-                      Por consumo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTierOverride('frequent')}
-                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
-                        tierOverride === 'frequent'
-                          ? 'bg-[#0F2618] text-white'
-                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
-                      }`}
-                    >
-                      Frecuente
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTierOverride('new')}
-                      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
-                        tierOverride === 'new'
-                          ? 'bg-[#0F2618] text-white'
-                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
-                      }`}
-                    >
-                      Nuevo
-                    </button>
-                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                      isFrequentCustomer
+                        ? 'bg-[#E7B85B] text-[#0F2618]'
+                        : 'bg-[#0F2618] text-white'
+                    }`}
+                  >
+                    {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'}
+                  </span>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
