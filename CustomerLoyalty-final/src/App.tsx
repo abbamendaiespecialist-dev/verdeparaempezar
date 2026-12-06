@@ -75,6 +75,7 @@ interface KitchenOrder {
   totalUsd: number;
   earnedPoints: number;
   redeemedPoints: number;
+  rewardTitle?: string;
   status: KitchenStatus;
   whatsappSent: boolean;
 }
@@ -803,6 +804,9 @@ export default function App() {
     ? (freeDrinkCandidate?.item.price ?? 0)
     : (tigrilloCandidate?.item.price ?? 0) / 2;
   const rewardGoal = selectedRewardCost;
+  // El cliente puede seleccionar el cupón cuando ya tiene puntos; el descuento
+  // aparece automáticamente al incluir en el carrito el producto que exige la recompensa.
+  const canSelectReward = rewardUnlocked;
   const canApplyReward = rewardUnlocked && rewardEligibleInCart && subtotal > 0;
   const discountAmount = canApplyReward && redeemReward ? Math.min(subtotal, rewardDiscountValue) : 0;
   const totalToPay = Math.max(0, subtotal - discountAmount);
@@ -819,7 +823,7 @@ export default function App() {
       `Hola ${config.brandName}, pedido confirmado en cocina (${order.id.slice(-4).toUpperCase()}) para ${order.customerName}:`,
       ...orderLines,
       `Subtotal: ${money(order.subtotalUsd)}`,
-      ...(order.discountUsd > 0 ? [`Recompensa aplicada: -${money(order.discountUsd)}`] : []),
+      ...(order.discountUsd > 0 ? [`Cupón aplicado: ${order.rewardTitle ?? 'Recompensa de fidelidad'} (-${money(order.discountUsd)}) · ${order.redeemedPoints} puntos canjeados`] : []),
       `Total: ${money(order.totalUsd)}`,
       `Puntos ganados: +${order.earnedPoints}`,
     ].join('\n');
@@ -853,6 +857,17 @@ export default function App() {
 
   const handleSendToKitchen = () => {
     if (cartItems.length === 0) return;
+    if (redeemReward && (!rewardUnlocked || !rewardEligibleInCart)) {
+      setStatusNotice({
+        type: 'error',
+        text: !rewardUnlocked
+          ? `No tienes puntos suficientes para canjear esta recompensa. Te faltan ${Math.max(0, selectedRewardCost - availablePoints)} puntos.`
+          : selectedReward === 'free_drink'
+            ? 'Para aplicar el cupón de bebida gratis, agrega una bebida natural al pedido.'
+            : 'Para aplicar el cupón, agrega al menos dos unidades del Verde Tradicional.',
+      });
+      return;
+    }
 
     const activeClientName = customerName.trim() || config.defaultCustomerName;
     const didRedeem = canApplyReward && redeemReward;
@@ -873,6 +888,7 @@ export default function App() {
       totalUsd: totalToPay,
       earnedPoints,
       redeemedPoints: didRedeem ? selectedRewardCost : 0,
+      rewardTitle: didRedeem ? rewardOptions[selectedReward].title : undefined,
       status: 'pending_kitchen',
       whatsappSent: false,
     };
@@ -959,7 +975,7 @@ export default function App() {
             {
               id: `tx-${target.id}-2`,
               createdAt: nowTimeLabel(),
-              label: `Canje: ${target.redeemedPoints} pts · ${target.discountUsd > 0 ? `beneficio de ${money(target.discountUsd)}` : 'recompensa'}`, 
+              label: `Cupón aplicado: ${target.rewardTitle ?? 'Recompensa de fidelidad'} · ${target.redeemedPoints} pts · descuento ${money(target.discountUsd)}`, 
               pointsDelta: -target.redeemedPoints,
               amountUsd: 0,
               kind: 'redeem' as const,
@@ -1319,23 +1335,23 @@ export default function App() {
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">Beneficio seleccionado</p>
                       <p className="mt-0.5 text-xs font-semibold text-white">{rewardOptions[selectedReward].title}</p>
                       <p className="mt-0.5 text-[10px] text-[#C6D8CD]">
-                        {!rewardUnlocked ? `Te faltan ${selectedRewardCost - availablePoints} puntos.` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Agrega una bebida para aplicar este beneficio.' : 'Agrega al menos dos Verde Tradicional para aplicar este beneficio.') : 'Disponible para este pedido.'}
+                        {!rewardUnlocked ? `Te faltan ${selectedRewardCost - availablePoints} puntos.` : !rewardEligibleInCart ? (selectedReward === 'free_drink' ? 'Cupón disponible. Agrega una bebida natural y el descuento se aplicará automáticamente.' : 'Cupón disponible. Agrega dos Verde Tradicional y el descuento se aplicará automáticamente.') : redeemReward ? 'Cupón seleccionado: descuento aplicado al total.' : 'Ya puedes canjearlo en este pedido.'}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    disabled={!canApplyReward}
+                    disabled={!canSelectReward}
                     onClick={() => setRedeemReward((current) => !current)}
                     className={`rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition ${
                       redeemReward
                         ? 'bg-emerald-500 text-[#0F2618] hover:bg-emerald-400'
-                        : canApplyReward
+                        : canSelectReward
                           ? 'bg-[#E7B85B] text-[#0F2618] shadow-lg hover:-translate-y-0.5'
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
-                    {redeemReward ? 'Beneficio aplicado' : 'Aplicar beneficio'}
+                    {redeemReward ? (canApplyReward ? 'Cupón aplicado' : 'Cupón seleccionado') : 'Canjear recompensa'}
                   </button>
                 </div>
               </div>
@@ -1793,6 +1809,17 @@ export default function App() {
                             );
                           })}
                         </ul>
+
+                        {order.redeemedPoints > 0 && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Cupón de fidelidad aplicado</p>
+                              <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Recompensa de fidelidad'}</p>
+                              <p className="text-[10px] text-emerald-800">Canje: {order.redeemedPoints} puntos</p>
+                            </div>
+                            <p className="text-sm font-black text-emerald-800">−{money(order.discountUsd)}</p>
+                          </div>
+                        )}
 
                         {stockIssues.length > 0 && (
                           <p className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-800">
