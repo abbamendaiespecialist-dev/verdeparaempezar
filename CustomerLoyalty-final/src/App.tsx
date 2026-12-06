@@ -93,110 +93,101 @@ interface RealtimeSyncAdapter {
   }) => void;
 }
 
-const STORAGE_COLOR_KEY = 'nelsmari_bistro_color_v1';
+const STORAGE_COLOR_KEY = 'verde_para_empezar_color_v1';
 
-const NELSMARI_CONFIG: BrandConfig = {
-  tabLabel: 'NELSMARI BISTRO',
-  brandName: 'NELSMARI BISTRO',
-  taglineSmallItalic: 'Alta cocina · experiencia termal',
-  eyebrowBadge: 'Bistró de autor · cocina de fusión',
-  heroTitleTop: 'Una experiencia',
-  heroTitleAccent: 'para saborear sin prisa.',
-  heroCtaLabel: 'Descubrir el menú',
-  navCatalogLabel: 'Menú de autor',
-  catalogEyebrow: 'Cocina francesa · argentina · ecuatoriana',
-  catalogHeading: 'Menús y experiencias NELSMARI',
+const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
+  tabLabel: 'Verde para empezar · RESTAURANT',
+  brandName: 'VERDE PARA EMPEZAR',
+  taglineSmallItalic: 'Restaurant · Sabor fresco cada día',
+  eyebrowBadge: 'Cocina fresca · Ingredientes locales · Mesa y llevar',
+  heroTitleTop: 'Un nuevo comienzo',
+  heroTitleAccent: 'en cada plato.',
+  heroCtaLabel: 'Descubrir la carta',
+  navCatalogLabel: 'Carta',
+  catalogEyebrow: 'Desayunos · Especialidades de la casa · Bebidas',
+  catalogHeading: 'Menú y especialidades',
   catalogSubtitle:
-    'Experiencias gastronómicas bajo reserva, con cupos sujetos a disponibilidad. Descubre la propuesta del chef y consulta las opciones de piscina termal.',
-  ownerBackToCatalogLabel: 'Volver a menús y experiencias',
+    'Preparaciones frescas del día con ingredientes seleccionados. Consulta disponibilidad y acumula puntos en cada visita.',
+  ownerBackToCatalogLabel: 'Volver a la carta',
   subtitle:
-    'Alta cocina de autor, sabores de inspiración francesa y argentina, fusión ecuatoriana y coctelería.',
-  locationBadge: 'Bistró de autor · Solo con reserva',
-  defaultAccentColor: '#A88B5A',
-  logoCandidates: ['/nelsmari.jpg', '/nelsmari.png', '/nelsmari.jpeg', '/nelsmari.webp'],
+    'Propuestas frescas, desayunos, platos de la casa y bebidas preparadas al momento con el sello de Verde para empezar.',
+  locationBadge: 'Restaurant · Atención en mesa y pedidos',
+  defaultAccentColor: '#14532D',
+  logoCandidates: [
+    '/verde-para-empezar.png',
+    '/verde-para-empezar.jpg',
+    '/verde-para-empezar.jpeg',
+    '/verde-para-empezar.webp',
+  ],
   whatsappPhone: '',
   clientLabel: 'Comensal',
-  defaultCustomerName: 'Invitado NELSMARI',
-  pillarOne: 'Menús de autor',
-  pillarTwo: 'Reserva anticipada',
-  pillarThree: 'Experiencia termal',
+  defaultCustomerName: 'Invitado',
+  pillarOne: 'Ingredientes frescos',
+  pillarTwo: 'Pedido ágil',
+  pillarThree: 'Club de puntos',
   categories: [
     'Todos',
-    'Menú degustación',
-    'Platos de autor',
-    'Piscina termal',
-    'Coctelería',
+    'Desayunos y verdes',
+    'Platos de la casa',
+    'Bebidas naturales',
   ],
   loyalty: {
-    pointsPerDollar: 1,
+    pointsPerDollar: 10,
     frequentVisitsThreshold: 3,
-    frequentSpendThreshold: 65,
-    rewardGoal: 50,
-    rewardTitle: 'Cortesía NELSMARI',
+    frequentSpendThreshold: 25,
+    rewardGoal: 100,
+    rewardTitle: 'Bebida natural o porción de cortesía',
     rewardDiscount: 5,
   },
   items: [
     {
-      id: 'm1',
-      name: 'Menú degustación · Cinco tiempos',
+      id: 'vpe-1',
+      name: 'Verde Tradicional de la Casa',
       description:
-        'Tartar de salmón con Dijon, olivas y alcaparras; pulpo ahumado con portobelos, pomodoro y provoleta; bife de chorizo y ravioles en demi-glace; solomillo curado con tomates gratinados y rúcula en balsámico; tarta vasca. Incluye selección de vinos, frozen de maracuyá y sidra española.',
-      price: 65,
-      category: 'Menú degustación',
-      tag: 'Experiencia del chef',
+        'Tigrillo o majado de verde preparado al momento con queso fresco, hierbitas y toque de la casa.',
+      price: 5.5,
+      category: 'Desayunos y verdes',
+      tag: 'Favorito',
       available: true,
     },
     {
-      id: 'm2',
-      name: 'Menú de inspiración francesa',
+      id: 'vpe-2',
+      name: 'Desayuno Amanecer Verde',
       description:
-        'Propuesta de cocina francesa de autor. Consulta el menú vigente, maridaje y disponibilidad al solicitar tu reserva.',
-      price: 48,
-      category: 'Platos de autor',
-      tag: 'Cocina francesa',
+        'Preparación de verde, huevos al gusto, acompañamientos frescos y bebida caliente o jugo natural.',
+      price: 7.5,
+      category: 'Desayunos y verdes',
+      tag: 'Mañanas',
       available: true,
     },
     {
-      id: 'm3',
-      name: 'Menú de inspiración argentina',
+      id: 'vpe-3',
+      name: 'Plato Especial del Chef',
       description:
-        'Platos seleccionados y sabores de inspiración argentina, con el sello del chef y guiños de cocina ecuatoriana.',
-      price: 55,
-      category: 'Platos de autor',
-      tag: 'Cocina argentina',
+        'Plato fuerte de temporada con guarniciones frescas y receta característica del restaurante.',
+      price: 11,
+      category: 'Platos de la casa',
+      tag: 'Especialidad',
       available: true,
     },
     {
-      id: 'm4',
-      name: 'Experiencia piscina termal',
+      id: 'vpe-4',
+      name: 'Jugo Natural o Infusión Fresca',
       description:
-        'Acceso a la piscina de agua termal. Según la fecha y propuesta, puede estar incluido en un menú o funcionar con cover consumible. Confirmar condiciones antes de reservar.',
-      price: 20,
-      category: 'Piscina termal',
-      tag: 'Bienestar y gastronomía',
-      available: true,
-    },
-    {
-      id: 'm5',
-      name: 'Coctelería de autor',
-      description:
-        'Selección de coctelería y bebidas para acompañar la experiencia. Carta y disponibilidad a confirmar.',
-      price: 12,
-      category: 'Coctelería',
-      tag: 'Bar NELSMARI',
+        'Bebida natural recién preparada para acompañar tus comidas a cualquier hora.',
+      price: 2.5,
+      category: 'Bebidas naturales',
       available: true,
     },
   ],
 };
 
 const money = (value: number) =>
-  value <= 0
-    ? 'Por confirmar'
-    : new Intl.NumberFormat('es-EC', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-      }).format(value);
+  new Intl.NumberFormat('es-EC', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(value);
 
 const nowTimeLabel = () =>
   new Intl.DateTimeFormat('es-EC', {
@@ -233,7 +224,7 @@ function toHex(n: number): string {
 
 function parseRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return { r: 168, g: 139, b: 90 };
+  if (clean.length !== 6) return { r: 20, g: 83, b: 45 };
   return {
     r: parseInt(clean.slice(0, 2), 16) || 0,
     g: parseInt(clean.slice(2, 4), 16) || 0,
@@ -244,7 +235,7 @@ function parseRgb(hex: string): { r: number; g: number; b: number } {
 function getContrastTextColor(hex: string): string {
   const { r, g, b } = parseRgb(hex);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.64 ? '#1E140E' : '#FFFFFF';
+  return luminance > 0.64 ? '#10291A' : '#FFFFFF';
 }
 
 function extractDominantColorFromImage(imgElement: HTMLImageElement): string | null {
@@ -293,24 +284,24 @@ function extractDominantColorFromImage(imgElement: HTMLImageElement): string | n
   }
 }
 
-function BistroWatermarkPattern({ accentColor }: { accentColor: string }) {
+function BrandWatermarkPattern({ accentColor }: { accentColor: string }) {
   const patternSvg = encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220" fill="none">
-      <g transform="rotate(-18 58 58)" stroke="${accentColor}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M36 48h34v14a17 17 0 0 1-34 0V48z"/>
-        <path d="M70 51h6a6 6 0 0 1 0 12h-6"/>
-        <path d="M44 37c0-4 4-5 4-9"/>
-        <path d="M55 37c0-4 4-5 4-9"/>
-        <path d="M65 37c0-4 4-5 4-9"/>
+      <g transform="translate(36 32) rotate(-14)" stroke="${accentColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M26 52V20"/>
+        <path d="M26 28c-8-8-18-8-22-1 6 5 15 4 22-1z"/>
+        <path d="M26 28c8-8 18-8 22-1-6 5-15 4-22-1z"/>
+        <path d="M26 38c-7-6-16-6-20 0 5 4 13 3 20 0z"/>
+        <path d="M26 38c7-6 16-6 20 0-5 4-13 3-20 0z"/>
       </g>
-      <g transform="translate(145 45) rotate(22)">
-        <ellipse cx="14" cy="18" rx="9" ry="13" stroke="${accentColor}" stroke-width="1.5"/>
-        <path d="M14 5c-2 5 2 8 0 13s-2 8 0 13" stroke="${accentColor}" stroke-width="1.4" stroke-linecap="round"/>
+      <g transform="translate(148 44) rotate(18)">
+        <circle cx="16" cy="18" r="10" stroke="#C88A1E" stroke-width="1.5"/>
+        <path d="M4 28h24" stroke="#C88A1E" stroke-width="1.5" stroke-linecap="round"/>
       </g>
-      <g transform="translate(126 135) rotate(-12)">
-        <text x="0" y="14" fill="${accentColor}" font-family="Georgia, serif" font-style="italic" font-size="11" letter-spacing="1.5">NELSMARI · Bistró</text>
+      <g transform="translate(116 138) rotate(-10)">
+        <text x="0" y="14" fill="${accentColor}" font-family="Georgia, serif" font-style="italic" font-size="11" letter-spacing="1.2">Verde para empezar</text>
       </g>
-      <g transform="translate(42 146) rotate(14)">
+      <g transform="translate(46 146) rotate(12)">
         <ellipse cx="12" cy="15" rx="7.5" ry="11" stroke="${accentColor}" stroke-width="1.4"/>
         <path d="M12 4c-1.5 4 1.5 7 0 11s-1.5 7 0 11" stroke="${accentColor}" stroke-width="1.3" stroke-linecap="round"/>
       </g>
@@ -362,9 +353,9 @@ function BrandLogoBadge({
     if (activeSrc) {
       return (
         <div
-          className="flex h-44 w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-[#C5AB89] bg-[#F7F1E5] shadow-[0_12px_28px_rgba(36,21,14,0.14)] sm:h-52"
+          className="flex h-44 w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-[#D5C3A3] bg-[#FFFDF9] shadow-[0_12px_28px_rgba(16,41,26,0.12)] sm:h-52"
           style={{
-            boxShadow: `0 0 0 2px ${accentColor}33, 0 12px 28px rgba(36,21,14,0.14)`,
+            boxShadow: `0 0 0 2px ${accentColor}2E, 0 12px 28px rgba(16,41,26,0.12)`,
           }}
         >
           <img
@@ -376,7 +367,7 @@ function BrandLogoBadge({
               if (hex && onColorExtracted) onColorExtracted(hex);
             }}
             onError={() => setCandidateIdx((prev) => prev + 1)}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain p-3"
             draggable={false}
           />
         </div>
@@ -385,7 +376,7 @@ function BrandLogoBadge({
 
     return (
       <div
-        className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-[1.5rem] border border-dashed border-[#B89A74] bg-[#FFFDF9]/80 text-center sm:h-52"
+        className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-[1.5rem] border border-dashed border-[#C88A1E]/70 bg-[#FFFDF9]/85 text-center sm:h-52"
         style={{ color: accentColor }}
       >
         <UtensilsCrossed size={34} />
@@ -397,12 +388,12 @@ function BrandLogoBadge({
   if (activeSrc) {
     return (
       <div
-        className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F7F1E5] shadow-[0_10px_28px_rgba(0,0,0,0.24)] ring-2"
+        className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FFFDF9] shadow-[0_10px_28px_rgba(16,41,26,0.22)] ring-2"
         style={{
           width: size,
           height: size,
-          borderColor: accentColor,
-          boxShadow: `0 0 0 2px ${accentColor}66, 0 10px 28px rgba(0,0,0,0.28)`,
+          borderColor: '#C88A1E',
+          boxShadow: `0 0 0 2px ${accentColor}66, 0 10px 28px rgba(16,41,26,0.25)`,
         }}
       >
         <img
@@ -414,7 +405,7 @@ function BrandLogoBadge({
             if (hex && onColorExtracted) onColorExtracted(hex);
           }}
           onError={() => setCandidateIdx((prev) => prev + 1)}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain p-1"
           draggable={false}
         />
       </div>
@@ -423,7 +414,7 @@ function BrandLogoBadge({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full shadow-[0_10px_28px_rgba(0,0,0,0.24)] ring-2 ring-[#E8C589]/60"
+      className="flex shrink-0 items-center justify-center rounded-full shadow-[0_10px_28px_rgba(16,41,26,0.22)] ring-2 ring-[#C88A1E]/70"
       style={{
         width: size,
         height: size,
@@ -448,28 +439,28 @@ function SectionEyebrow({
       className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em]"
       style={{ color: accentColor }}
     >
-      <span className="h-[2px] w-6 rounded-full bg-[#B67A45]" />
+      <span className="h-[2px] w-6 rounded-full bg-[#C88A1E]" />
       {children}
     </div>
   );
 }
 
-function HeroWatermark() {
+function HeroBotanicalWatermark() {
   const patternSvg = encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="190" height="190" viewBox="0 0 190 190" fill="none">
-      <g transform="translate(36 34) rotate(-16)" stroke="#5A331B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <ellipse cx="26" cy="30" rx="18" ry="23"/>
-        <path d="M26 7c-3 8 3 14 0 23s-3 14 0 23"/>
-        <ellipse cx="20.5" cy="30" rx="4.2" ry="8.5"/>
-        <ellipse cx="31.5" cy="30" rx="4.2" ry="8.5"/>
-        <path d="M26 7c4-7 13-9 19-6-3 6-10 9-19 6z"/>
+      <g transform="translate(36 34) rotate(-14)" stroke="#14532D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M26 52V18"/>
+        <path d="M26 26c-8-8-18-8-22-1 6 5 15 4 22-1z"/>
+        <path d="M26 26c8-8 18-8 22-1-6 5-15 4-22-1z"/>
+        <path d="M26 38c-7-6-16-6-20 0 5 4 13 3 20 0z"/>
+        <path d="M26 38c7-6 16-6 20 0-5 4-13 3-20 0z"/>
       </g>
-      <g transform="translate(114 108) rotate(20)" stroke="#5A331B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-        <ellipse cx="22" cy="26" rx="15" ry="19"/>
-        <path d="M22 7c-2.5 7 2.5 12 0 19s-2.5 12 0 19"/>
-        <ellipse cx="17.5" cy="26" rx="3.5" ry="7"/>
-        <ellipse cx="26.5" cy="26" rx="3.5" ry="7"/>
-        <path d="M22 7c3.5-6 11-7.5 16-5-2.5 5-8.5 7.5-16 5z"/>
+      <g transform="translate(116 108) rotate(16)" stroke="#C88A1E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="22" cy="24" r="12"/>
+        <path d="M6 38h32"/>
+        <path d="M22 6v4"/>
+        <path d="M10 12l3 3"/>
+        <path d="M34 12l-3 3"/>
       </g>
     </svg>`
   );
@@ -477,7 +468,7 @@ function HeroWatermark() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 opacity-[0.095]"
+      className="pointer-events-none absolute inset-0 z-0 opacity-[0.09]"
       style={{
         backgroundImage: `url("data:image/svg+xml,${patternSvg}")`,
         backgroundSize: '190px 190px',
@@ -492,9 +483,9 @@ export default function App({
 }: {
   realtimeAdapter?: RealtimeSyncAdapter;
 }) {
-  const [config, setConfig] = useState<BrandConfig>(NELSMARI_CONFIG);
+  const [config, setConfig] = useState<BrandConfig>(VERDE_PARA_EMPEZAR_CONFIG);
   const [accentColor, setAccentColor] = useState<string>(
-    () => readStorage(STORAGE_COLOR_KEY) || NELSMARI_CONFIG.defaultAccentColor
+    () => readStorage(STORAGE_COLOR_KEY) || VERDE_PARA_EMPEZAR_CONFIG.defaultAccentColor
   );
   const [mode, setMode] = useState<ViewMode>('client');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
@@ -511,8 +502,8 @@ export default function App({
   const [orderMessage, setOrderMessage] = useState('');
 
   const [newItemName, setNewItemName] = useState('');
-  const [newItemPrice, setNewItemPrice] = useState('25');
-  const [newItemCategory, setNewItemCategory] = useState<string>('Menú degustación');
+  const [newItemPrice, setNewItemPrice] = useState('5.5');
+  const [newItemCategory, setNewItemCategory] = useState<string>('Desayunos y verdes');
   const [newItemTag, setNewItemTag] = useState('');
   const [newItemDesc, setNewItemDesc] = useState('');
 
@@ -579,7 +570,7 @@ export default function App({
       name: cleanName,
       description:
         newItemDesc.trim() ||
-        'Propuesta de autor disponible bajo reserva en NELSMARI BISTRO.',
+        'Preparación fresca disponible en la carta del día.',
       price: parsedPrice,
       category: newItemCategory,
       tag: newItemTag.trim() || undefined,
@@ -592,7 +583,7 @@ export default function App({
     }));
 
     setNewItemName('');
-    setNewItemPrice('25');
+    setNewItemPrice('5.5');
     setNewItemTag('');
     setNewItemDesc('');
   };
@@ -674,7 +665,7 @@ export default function App({
       ({ item, quantity }) => `• ${quantity} x ${item.name} — ${money(item.price * quantity)}`
     );
     const message = [
-      `Hola ${config.brandName}, quisiera consultar disponibilidad o reservar:`,
+      `Hola ${config.brandName}, quisiera realizar este pedido:`,
       ...orderLines,
       `Subtotal: ${money(subtotal)}`,
       ...(discountAmount > 0 ? [`Recompensa aplicada: -${money(discountAmount)}`] : []),
@@ -713,7 +704,7 @@ export default function App({
       {
         id: `tx-${Date.now()}-1`,
         createdAt: nowTimeLabel(),
-        label: `Reserva/Pedido (${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}) · ${money(totalToPay)}`,
+        label: `Pedido (${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}) · ${money(totalToPay)}`,
         pointsDelta: earnedPoints,
         amountUsd: totalToPay,
         kind: 'purchase',
@@ -742,7 +733,7 @@ export default function App({
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     setOrderMessage(
-      `Registro actualizado (+${earnedPoints} pts${didRedeem ? `, -${rewardGoal} pts canjeados` : ''}). Saldo actual: ${Math.max(0, customerPoints + netDelta)} pts.`
+      `Pedido registrado (+${earnedPoints} pts${didRedeem ? `, -${rewardGoal} pts canjeados` : ''}). Saldo actual: ${Math.max(0, customerPoints + netDelta)} pts.`
     );
   };
 
@@ -786,15 +777,15 @@ export default function App({
 
   const renderCategoryIcon = (category: string) => {
     const lower = category.toLowerCase();
-    if (lower.includes('coctel') || lower.includes('bebida')) {
+    if (lower.includes('bebida') || lower.includes('infus') || lower.includes('jugo')) {
       return <Coffee size={20} />;
     }
     return <UtensilsCrossed size={20} />;
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#F7F1E5] pb-28 text-[#24160F] selection:bg-[#E7C68A] selection:text-[#24160F]">
-      <BistroWatermarkPattern accentColor={activeAccent} />
+    <div className="relative min-h-screen overflow-x-hidden bg-[#FBF5EC] pb-28 text-[#10291A] selection:bg-[#C88A1E]/30 selection:text-[#10291A]">
+      <BrandWatermarkPattern accentColor={activeAccent} />
 
       <style>{`
         @keyframes cardIn {
@@ -809,7 +800,7 @@ export default function App({
       `}</style>
 
       {/* Barra superior */}
-      <header className="sticky top-0 z-40 border-b border-[#E5D7C3] bg-[#1E130D]/95 text-white shadow-[0_8px_28px_rgba(30,19,13,0.18)] backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#D8C8AE] bg-[#0F2618]/95 text-white shadow-[0_8px_28px_rgba(15,38,24,0.2)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <BrandLogoBadge
@@ -823,28 +814,28 @@ export default function App({
               <p className="font-editorial truncate text-sm font-bold tracking-[0.03em] text-white sm:text-base">
                 {config.brandName}
               </p>
-              <p className="truncate text-[10px] italic text-[#E7C488] sm:text-xs">
+              <p className="truncate text-[10px] italic text-[#E7B85B] sm:text-xs">
                 {config.taglineSmallItalic}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex rounded-xl border border-white/10 bg-white/5 p-1">
+            <div className="flex rounded-xl border border-white/15 bg-white/5 p-1">
               <button
                 type="button"
                 onClick={() => setMode('client')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
                   mode === 'client'
                     ? 'shadow-lg'
-                    : 'text-white/65 hover:bg-white/10 hover:text-white'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white'
                 }`}
                 style={
                   mode === 'client'
                     ? {
                         backgroundColor: activeAccent,
                         color: accentBtnText,
-                        boxShadow: `0 10px 24px -6px ${activeAccent}66`,
+                        boxShadow: `0 10px 24px -6px ${activeAccent}88`,
                       }
                     : undefined
                 }
@@ -857,8 +848,8 @@ export default function App({
                 onClick={() => setMode('owner')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold transition sm:px-3 ${
                   mode === 'owner'
-                    ? 'bg-[#E3BA74] text-[#24150E] shadow-lg shadow-[#E3BA74]/20'
-                    : 'text-white/65 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#C88A1E] text-white shadow-lg shadow-[#C88A1E]/25'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <SlidersHorizontal size={14} />
@@ -872,28 +863,28 @@ export default function App({
 
       {mode === 'client' ? (
         <main className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8">
-          <section className="card-in relative isolate overflow-hidden rounded-tl-[2.75rem] rounded-tr-[1.1rem] rounded-br-[2.75rem] rounded-bl-[1.1rem] border border-[#C9B396] bg-[#EFE4D2] text-[#24150E] shadow-[0_22px_55px_rgba(78,48,29,0.14)]">
+          <section className="card-in relative isolate overflow-hidden rounded-tl-[2.75rem] rounded-tr-[1.1rem] rounded-br-[2.75rem] rounded-bl-[1.1rem] border border-[#CDBE9E] bg-[#F4ECE0] text-[#10291A] shadow-[0_22px_55px_rgba(20,83,45,0.12)]">
             <div
               className="absolute inset-0 z-0"
               style={{
-                background: `radial-gradient(circle at 88% 15%, ${activeAccent}22, transparent 42%), linear-gradient(135deg, #F5ECDD 0%, #EADAC2 60%, #E1CCA9 100%)`,
+                background: `radial-gradient(circle at 88% 15%, #C88A1E24, transparent 42%), linear-gradient(135deg, #FCF8F2 0%, #F1E7D5 60%, #E5D7BF 100%)`,
               }}
             />
-            <HeroWatermark />
+            <HeroBotanicalWatermark />
 
             <div className="relative z-10 grid items-stretch gap-6 p-5 sm:p-8 lg:grid-cols-[1.22fr_0.78fr] lg:gap-8 lg:p-10">
               <div className="flex flex-col justify-between">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#C5AB89] bg-[#FFFDF9]/85 px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#4A3224]">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#CDBE9E] bg-[#FFFDF9]/90 px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#284734]">
                     <UtensilsCrossed size={13} style={{ color: activeAccent }} />
                     <span>{config.brandName}</span>
-                    <span className="text-[#9E7F5A]">·</span>
-                    <span className="italic font-semibold text-[#6E4226]">
+                    <span className="text-[#C88A1E]">·</span>
+                    <span className="italic font-semibold text-[#A87113]">
                       {config.taglineSmallItalic}
                     </span>
                   </div>
 
-                  <h1 className="font-editorial mt-5 max-w-2xl text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-[#1D110B] sm:text-5xl lg:text-[3.35rem]">
+                  <h1 className="font-editorial mt-5 max-w-2xl text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-[#0E2417] sm:text-5xl lg:text-[3.35rem]">
                     {config.heroTitleTop}{' '}
                     <span
                       className="block italic font-semibold"
@@ -903,7 +894,7 @@ export default function App({
                     </span>
                   </h1>
 
-                  <p className="mt-4 max-w-xl text-sm leading-6 text-[#4A3224] sm:text-base">
+                  <p className="mt-4 max-w-xl text-sm leading-6 text-[#355241] sm:text-base">
                     {config.subtitle}
                   </p>
                 </div>
@@ -911,7 +902,7 @@ export default function App({
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
                     href="#carta"
-                    className="inline-flex items-center gap-2 rounded-tl-xl rounded-tr-sm rounded-br-xl rounded-bl-sm px-5 py-3 text-xs font-extrabold shadow-[0_10px_22px_rgba(78,48,29,0.22)] transition hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 rounded-tl-xl rounded-tr-sm rounded-br-xl rounded-bl-sm px-5 py-3 text-xs font-extrabold shadow-[0_10px_22px_rgba(20,83,45,0.22)] transition hover:-translate-y-0.5"
                     style={{
                       backgroundColor: activeAccent,
                       color: accentBtnText,
@@ -919,8 +910,8 @@ export default function App({
                   >
                     {config.heroCtaLabel} <ChevronRight size={16} />
                   </a>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF9]/75 px-3 py-1.5 text-xs font-semibold text-[#4A3224]">
-                    <MapPin size={13} style={{ color: activeAccent }} />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFDF9]/80 px-3 py-1.5 text-xs font-semibold text-[#284734]">
+                    <MapPin size={13} style={{ color: '#C88A1E' }} />
                     {config.locationBadge}
                   </span>
                 </div>
@@ -928,13 +919,13 @@ export default function App({
 
               <div className="flex flex-col justify-between gap-4">
                 <div
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#7A3E1D]/25 bg-[#FFFDF9]/85 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C88A1E]/35 bg-[#FFFDF9]/90 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em]"
                   style={{ color: activeAccent }}
                 >
-                  <UtensilsCrossed size={13} /> {config.eyebrowBadge}
+                  <UtensilsCrossed size={13} className="text-[#C88A1E]" /> {config.eyebrowBadge}
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between rounded-[1.6rem] border border-[#C9B396] bg-[#FFFDF9]/80 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
+                <div className="flex flex-1 flex-col justify-between rounded-[1.6rem] border border-[#CDBE9E] bg-[#FFFDF9]/85 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
                   <BrandLogoBadge
                     brandName={config.brandName}
                     logoCandidates={config.logoCandidates}
@@ -943,22 +934,22 @@ export default function App({
                     onColorExtracted={handleSaveAccent}
                   />
 
-                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-[#DFCEB6] pt-3 text-center">
+                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-[#DFD2BC] pt-3 text-center">
                     <div className="flex flex-col items-center gap-1 px-1">
                       <UtensilsCrossed size={14} style={{ color: activeAccent }} />
-                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
                         {config.pillarOne}
                       </span>
                     </div>
-                    <div className="flex flex-col items-center gap-1 border-x border-[#DFCEB6] px-1">
-                      <ShoppingBag size={14} style={{ color: activeAccent }} />
-                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                    <div className="flex flex-col items-center gap-1 border-x border-[#DFD2BC] px-1">
+                      <ShoppingBag size={14} className="text-[#C88A1E]" />
+                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
                         {config.pillarTwo}
                       </span>
                     </div>
                     <div className="flex flex-col items-center gap-1 px-1">
                       <Award size={14} style={{ color: activeAccent }} />
-                      <span className="text-[10px] font-bold leading-tight text-[#24150E]">
+                      <span className="text-[10px] font-bold leading-tight text-[#10291A]">
                         {config.pillarThree}
                       </span>
                     </div>
@@ -969,25 +960,25 @@ export default function App({
           </section>
 
           <section className="mt-7 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-            <div className="relative overflow-hidden rounded-[1.75rem] border border-[#473023] bg-[#24160F]/95 p-5 text-white shadow-[0_18px_40px_rgba(36,21,14,0.14)] sm:p-6">
+            <div className="relative overflow-hidden rounded-[1.75rem] border border-[#244632] bg-[#0F2618]/95 p-5 text-white shadow-[0_18px_40px_rgba(15,38,24,0.16)] sm:p-6">
               <div
                 className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full blur-3xl"
-                style={{ backgroundColor: `${activeAccent}3A` }}
+                style={{ backgroundColor: '#C88A1E33' }}
               />
               <div className="relative">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E7C488]/25 bg-[#E7C488]/10 text-[#E7C488]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E7B85B]/30 bg-[#E7B85B]/10 text-[#E7B85B]">
                       <Award size={23} />
                     </div>
                     <div>
-                      <SectionEyebrow accentColor="#E7C488">Beneficios para ti</SectionEyebrow>
+                      <SectionEyebrow accentColor="#E7B85B">Beneficios para ti</SectionEyebrow>
                       <h2 className="font-editorial text-lg font-bold tracking-tight sm:text-xl">
                         Club de Comensales Frecuentes
                       </h2>
-                      <p className="mt-1 text-xs text-[#D2C2B2]">
+                      <p className="mt-1 text-xs text-[#C6D8CD]">
                         Acumula{' '}
-                        <strong className="text-[#F2D5A2]">
+                        <strong className="text-[#F3CE7E]">
                           {config.loyalty.pointsPerDollar} puntos
                         </strong>{' '}
                         por cada dólar de consumo.
@@ -998,18 +989,18 @@ export default function App({
                   <span
                     className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
                       isFrequentCustomer
-                        ? 'bg-[#E7C488] text-[#24150E]'
-                        : 'border border-white/15 bg-white/10 text-[#F2D5A2]'
+                        ? 'bg-[#E7B85B] text-[#0F2618]'
+                        : 'border border-white/15 bg-white/10 text-[#F3CE7E]'
                     }`}
                   >
-                    {isFrequentCustomer ? 'Comensal Frecuente' : 'Comensal Nuevo'} ·{' '}
-                    {projectedVisits} {projectedVisits === 1 ? 'visita' : 'visitas'}
+                    {isFrequentCustomer ? 'Cliente Frecuente' : 'Cliente Nuevo'} · {projectedVisits}{' '}
+                    {projectedVisits === 1 ? 'visita' : 'visitas'}
                   </span>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#CEBEB0]">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#B7CBBF]">
                       {config.clientLabel}: {config.defaultCustomerName} · Consumo:{' '}
                       {money(projectedSpend)}
                     </p>
@@ -1017,19 +1008,19 @@ export default function App({
                       <span className="text-4xl font-black tracking-tight text-white sm:text-5xl">
                         {projectedPoints}
                       </span>
-                      <span className="text-sm font-bold text-[#E7C488]">puntos</span>
+                      <span className="text-sm font-bold text-[#E7B85B]">puntos</span>
                       {earnedPoints > 0 && (
-                        <span className="rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">
+                        <span className="rounded-full bg-emerald-400/15 px-2 py-1 text-[10px] font-bold text-emerald-300">
                           +{earnedPoints} en este pedido
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="sm:text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#CEBEB0]">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B7CBBF]">
                       Meta de recompensa
                     </p>
-                    <p className="mt-1 text-xl font-black text-[#F2D5A2]">
+                    <p className="mt-1 text-xl font-black text-[#F3CE7E]">
                       {config.loyalty.rewardGoal} pts
                     </p>
                   </div>
@@ -1040,11 +1031,11 @@ export default function App({
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${progressWidth}%`,
-                      background: `linear-gradient(90deg, ${activeAccent} 0%, #B67A45 55%, #E7C488 100%)`,
+                      background: `linear-gradient(90deg, ${activeAccent} 0%, #C88A1E 60%, #E7B85B 100%)`,
                     }}
                   />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#CEBEB0]">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#B7CBBF]">
                   <span>
                     {rewardUnlocked
                       ? '¡Recompensa desbloqueada!'
@@ -1053,11 +1044,11 @@ export default function App({
                   <span>{Math.round(progressWidth)}% completado</span>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7C488]/20 bg-[#E7C488]/[0.08] p-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7B85B]/25 bg-[#E7B85B]/[0.08] p-3">
                   <div className="flex items-center gap-2">
-                    <Gift size={17} className="shrink-0 text-[#E7C488]" />
+                    <Gift size={17} className="shrink-0 text-[#E7B85B]" />
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7C488]">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E7B85B]">
                         Tu próxima recompensa
                       </p>
                       <p className="mt-0.5 text-xs font-semibold text-white">
@@ -1071,9 +1062,9 @@ export default function App({
                     onClick={() => setRedeemReward((current) => !current)}
                     className={`rounded-xl px-4 py-2.5 text-[10px] font-extrabold transition ${
                       redeemReward
-                        ? 'bg-emerald-500 text-[#102116] hover:bg-emerald-400'
+                        ? 'bg-emerald-500 text-[#0F2618] hover:bg-emerald-400'
                         : rewardUnlocked && subtotal > 0
-                          ? 'bg-[#E7C488] text-[#24150E] shadow-lg hover:-translate-y-0.5'
+                          ? 'bg-[#E7B85B] text-[#0F2618] shadow-lg hover:-translate-y-0.5'
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
@@ -1083,7 +1074,7 @@ export default function App({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-[1.75rem] border border-[#E5D7C3] bg-[#FFFDF9]/95 p-5 shadow-[0_12px_32px_rgba(36,21,14,0.08)] backdrop-blur-xs">
+            <div className="flex flex-col justify-between rounded-[1.75rem] border border-[#D8C8AE] bg-[#FFFDF9]/95 p-5 shadow-[0_12px_32px_rgba(16,41,26,0.08)] backdrop-blur-xs">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -1094,14 +1085,14 @@ export default function App({
                       <MessageCircle size={19} />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-[#24160F]">Reserva y pedido rápido</p>
-                      <p className="text-[10px] text-[#7D6655]">
-                        Se arma en vivo con lo que elijas del menú
+                      <p className="text-xs font-black text-[#10291A]">Pedido rápido por WhatsApp</p>
+                      <p className="text-[10px] text-[#5B7264]">
+                        Se arma en vivo con lo que elijas de la carta
                       </p>
                     </div>
                   </div>
                   {itemCount > 0 && (
-                    <span className="rounded-full bg-[#F3E5CE] px-2.5 py-1 text-[10px] font-extrabold text-[#6E4226]">
+                    <span className="rounded-full bg-[#F7E9CE] px-2.5 py-1 text-[10px] font-extrabold text-[#9A6710]">
                       {itemCount} {itemCount === 1 ? 'ítem' : 'ítems'}
                     </span>
                   )}
@@ -1112,31 +1103,34 @@ export default function App({
                     cartItems.map(({ item, quantity }) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EDE0CE] bg-[#F7F1E5]/70 px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#E7DCC8] bg-[#FBF5EC]/80 px-3 py-2 text-xs"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-[#24160F]">
+                          <p className="truncate font-bold text-[#10291A]">
                             {quantity} × {item.name}
                           </p>
                         </div>
-                        <span className="shrink-0 font-black text-[#6E4226]">
+                        <span
+                          className="shrink-0 font-black"
+                          style={{ color: activeAccent }}
+                        >
                           {money(item.price * quantity)}
                         </span>
                       </div>
                     ))
                   ) : (
-                    <div className="rounded-xl border border-dashed border-[#DFCEB6] bg-[#F7F1E5]/45 px-3 py-6 text-center text-[11px] text-[#7D6655]">
-                      Selecciona menús, experiencia termal o coctelería para armar tu consulta por
+                    <div className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/55 px-3 py-6 text-center text-[11px] text-[#5B7264]">
+                      Agrega platos o bebidas de la carta para ver tu pedido aquí y enviarlo por
                       WhatsApp.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="mt-4 border-t border-[#E5D7C3] pt-3.5">
+              <div className="mt-4 border-t border-[#E7DCC8] pt-3.5">
                 <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#7D6655]">Total estimado</span>
-                  <span className="text-base font-black text-[#24160F]">{money(totalToPay)}</span>
+                  <span className="font-bold text-[#5B7264]">Total estimado</span>
+                  <span className="text-base font-black text-[#10291A]">{money(totalToPay)}</span>
                 </div>
 
                 {cartItems.length > 0 ? (
@@ -1144,7 +1138,7 @@ export default function App({
                     <button
                       type="button"
                       onClick={() => setCartOpen(true)}
-                      className="rounded-xl border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-2.5 text-[11px] font-extrabold text-[#24160F] transition hover:bg-[#EFE4D2]"
+                      className="rounded-xl border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-2.5 text-[11px] font-extrabold text-[#10291A] transition hover:bg-[#EFE3CE]"
                     >
                       Revisar
                     </button>
@@ -1160,9 +1154,9 @@ export default function App({
                 ) : (
                   <a
                     href="#carta"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#22150E] px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:opacity-95"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F2618] px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:opacity-95"
                   >
-                    Explorar el menú <ChevronRight size={14} />
+                    Elegir de la carta <ChevronRight size={14} />
                   </a>
                 )}
               </div>
@@ -1173,22 +1167,22 @@ export default function App({
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <SectionEyebrow accentColor={activeAccent}>{config.catalogEyebrow}</SectionEyebrow>
-                <h2 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#24160F] sm:text-4xl">
+                <h2 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#10291A] sm:text-4xl">
                   {config.catalogHeading}
                 </h2>
-                <p className="mt-1 text-xs text-[#7D6655] sm:text-sm">{config.catalogSubtitle}</p>
+                <p className="mt-1 text-xs text-[#5B7264] sm:text-sm">{config.catalogSubtitle}</p>
               </div>
               <div className="relative w-full sm:max-w-xs">
                 <Search
                   size={16}
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8F7765]"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#788C80]"
                 />
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Buscar menú o experiencia..."
-                  className="w-full rounded-xl border border-[#DFD0BC] bg-[#FFFDF9] py-3 pl-11 pr-4 text-xs font-medium text-[#24160F] outline-none transition placeholder:text-[#A38C79] focus:border-[#6E4226] focus:ring-4 focus:ring-[#6E4226]/10"
+                  placeholder="Buscar plato o bebida..."
+                  className="w-full rounded-xl border border-[#D8C8AE] bg-[#FFFDF9] py-3 pl-11 pr-4 text-xs font-medium text-[#10291A] outline-none transition placeholder:text-[#8A9C91] focus:border-[#14532D] focus:ring-4 focus:ring-[#14532D]/10"
                 />
               </div>
             </div>
@@ -1204,7 +1198,7 @@ export default function App({
                     className={`shrink-0 rounded-full border px-4 py-2.5 text-[11px] font-extrabold transition ${
                       isSelected
                         ? 'shadow-lg'
-                        : 'border-[#DFD0BC] bg-[#FFFDF9]/90 text-[#695242] hover:border-[#6E4226] hover:text-[#24160F]'
+                        : 'border-[#D8C8AE] bg-[#FFFDF9]/90 text-[#435D4E] hover:border-[#14532D] hover:text-[#10291A]'
                     }`}
                     style={
                       isSelected
@@ -1230,23 +1224,23 @@ export default function App({
                 return (
                   <article
                     key={item.id}
-                    className={`card-in group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-[#FFFDF9]/95 p-4 shadow-[0_5px_22px_rgba(36,21,14,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(36,21,14,0.12)] ${
-                      item.available ? 'border-[#E5D7C3]' : 'border-[#E5D7C3] opacity-65'
+                    className={`card-in group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-[#FFFDF9]/95 p-4 shadow-[0_5px_22px_rgba(16,41,26,0.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(16,41,26,0.12)] ${
+                      item.available ? 'border-[#E2D6C1]' : 'border-[#E2D6C1] opacity-65'
                     }`}
                     style={{ animationDelay: `${index * 45}ms` }}
                   >
                     <div
                       className="absolute -right-9 -top-10 h-28 w-28 rounded-full transition duration-500 group-hover:scale-125"
-                      style={{ backgroundColor: `${activeAccent}14` }}
+                      style={{ backgroundColor: '#C88A1E1A' }}
                     />
                     <div className="relative flex items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#332016] to-[#1A100A] text-[#E7C488] shadow-md">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1A3C27] to-[#0D2115] text-[#E7B85B] shadow-md">
                         {renderCategoryIcon(item.category)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {item.tag && (
-                            <span className="rounded-full bg-[#F3E5CE] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#6E4226]">
+                            <span className="rounded-full bg-[#F7E9CE] px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#9A6710]">
                               {item.tag}
                             </span>
                           )}
@@ -1256,36 +1250,36 @@ export default function App({
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1 text-sm font-black leading-5 text-[#24160F]">
+                        <h3 className="mt-1 text-sm font-black leading-5 text-[#10291A]">
                           {item.name}
                         </h3>
                       </div>
                     </div>
                     <div className="relative mt-3">
-                      <p className="min-h-[36px] text-[11px] leading-[1.55] text-[#7D6655]">
+                      <p className="min-h-[36px] text-[11px] leading-[1.55] text-[#5B7264]">
                         {item.description}
                       </p>
                       <div className="mt-4 flex items-end justify-between gap-3">
                         <div>
-                          <p className="text-xl font-black tracking-tight text-[#24160F]">
+                          <p className="text-xl font-black tracking-tight text-[#10291A]">
                             {money(item.price)}
                           </p>
-                          <p className="mt-0.5 text-[9px] font-bold text-[#8A5A36]">
+                          <p className="mt-0.5 text-[9px] font-bold text-[#9A6710]">
                             +{points} puntos estimados
                           </p>
                         </div>
                         {item.available &&
                           (quantity > 0 ? (
-                            <div className="flex items-center gap-2 rounded-xl border border-[#E5D7C3] bg-[#F7F1E5] p-1">
+                            <div className="flex items-center gap-2 rounded-xl border border-[#E2D6C1] bg-[#FBF5EC] p-1">
                               <button
                                 type="button"
                                 onClick={() => changeQuantity(item.id, -1)}
                                 aria-label={`Quitar una unidad de ${item.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#543724] transition hover:bg-white"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#14532D] transition hover:bg-white"
                               >
                                 <Minus size={14} />
                               </button>
-                              <span className="w-4 text-center text-xs font-black text-[#24160F]">
+                              <span className="w-4 text-center text-xs font-black text-[#10291A]">
                                 {quantity}
                               </span>
                               <button
@@ -1302,7 +1296,7 @@ export default function App({
                             <button
                               type="button"
                               onClick={() => changeQuantity(item.id, 1)}
-                              className="inline-flex items-center gap-2 rounded-xl bg-[#22150E] px-4 py-3 text-[10px] font-extrabold text-white shadow-md transition hover:-translate-y-0.5"
+                              className="inline-flex items-center gap-2 rounded-xl bg-[#0F2618] px-4 py-3 text-[10px] font-extrabold text-white shadow-md transition hover:-translate-y-0.5"
                             >
                               <Plus size={14} /> Agregar
                             </button>
@@ -1333,7 +1327,7 @@ export default function App({
             </div>
           )}
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#DFD0BC] pt-6 text-center sm:flex-row sm:text-left">
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#D8C8AE] pt-6 text-center sm:flex-row sm:text-left">
             <div className="flex items-center gap-2.5">
               <BrandLogoBadge
                 brandName={config.brandName}
@@ -1342,13 +1336,13 @@ export default function App({
                 size={40}
               />
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#24160F]">
+                <p className="text-[10px] font-black uppercase tracking-wider text-[#10291A]">
                   {config.brandName}
                 </p>
-                <p className="text-[10px] text-[#7D6655]">{config.taglineSmallItalic}</p>
+                <p className="text-[10px] text-[#5B7264]">{config.taglineSmallItalic}</p>
               </div>
             </div>
-            <p className="text-[10px] text-[#8F7765]">
+            <p className="text-[10px] text-[#788C80]">
               {config.locationBadge} · {config.catalogEyebrow}
             </p>
           </div>
@@ -1358,17 +1352,17 @@ export default function App({
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <SectionEyebrow accentColor={activeAccent}>Operación y fidelización</SectionEyebrow>
-              <h1 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#24160F] sm:text-4xl">
+              <h1 className="font-editorial text-3xl font-bold tracking-[-0.02em] text-[#10291A] sm:text-4xl">
                 Centro de gestión
               </h1>
-              <p className="mt-1 text-xs text-[#7D6655]">
-                Control directo de puntos, visitas, consumo, movimientos y disponibilidad del menú.
+              <p className="mt-1 text-xs text-[#5B7264]">
+                Control directo de puntos, visitas, consumo, movimientos y disponibilidad de la carta.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setMode('client')}
-              className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#22150E] px-4 py-3 text-xs font-extrabold text-white transition hover:opacity-90 sm:self-auto"
+              className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#0F2618] px-4 py-3 text-xs font-extrabold text-white transition hover:opacity-90 sm:self-auto"
             >
               <Smartphone size={15} /> {config.ownerBackToCatalogLabel}
             </button>
@@ -1376,14 +1370,14 @@ export default function App({
 
           <div className="grid gap-5 lg:grid-cols-[0.78fr_1.22fr]">
             <div className="space-y-5">
-              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
+              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3E5CE] text-[#6E4226]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
                     <History size={19} />
                   </div>
                   <div>
-                    <h2 className="text-sm font-black text-[#24160F]">Movimientos de puntos</h2>
-                    <p className="text-[10px] text-[#8F7765]">
+                    <h2 className="text-sm font-black text-[#10291A]">Movimientos de puntos</h2>
+                    <p className="text-[10px] text-[#788C80]">
                       Consumo acumulado: <strong>{money(totalSpend)}</strong> · Visitas:{' '}
                       <strong>{customerVisits}</strong>
                     </p>
@@ -1395,11 +1389,11 @@ export default function App({
                     transactions.map((tx) => (
                       <div
                         key={tx.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EDE0CE] bg-[#F7F1E5]/65 px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#ECE2D0] bg-[#FBF5EC]/75 px-3 py-2 text-xs"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-[#24160F]">{tx.label}</p>
-                          <p className="text-[9px] text-[#7D6655]">{tx.createdAt}</p>
+                          <p className="truncate font-bold text-[#10291A]">{tx.label}</p>
+                          <p className="text-[9px] text-[#5B7264]">{tx.createdAt}</p>
                         </div>
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -1413,8 +1407,8 @@ export default function App({
                       </div>
                     ))
                   ) : (
-                    <p className="rounded-xl border border-dashed border-[#DFCEB6] bg-[#F7F1E5]/40 px-3 py-6 text-center text-[11px] text-[#7D6655]">
-                      Sin movimientos aún. Selecciona una propuesta del menú para ver cómo acumula puntos.
+                    <p className="rounded-xl border border-dashed border-[#D8C8AE] bg-[#FBF5EC]/45 px-3 py-6 text-center text-[11px] text-[#5B7264]">
+                      Sin movimientos aún. Realiza un pedido en la carta para ver cómo acumula puntos.
                     </p>
                   )}
                 </div>
@@ -1422,49 +1416,49 @@ export default function App({
             </div>
 
             <div className="space-y-5">
-              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
+              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F3E5CE] text-[#6E4226]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F7E9CE] text-[#9A6710]">
                       <Award size={21} />
                     </div>
                     <div>
-                      <h2 className="text-base font-black text-[#24160F]">
-                        Fidelización, visitas y estado del comensal
+                      <h2 className="text-base font-black text-[#10291A]">
+                        Fidelización, visitas y estado del cliente
                       </h2>
-                      <p className="text-[10px] text-[#8F7765]">
-                        Asigna visitas/consumo o define si el comensal es Nuevo o Frecuente
+                      <p className="text-[10px] text-[#788C80]">
+                        Asigna visitas/consumo o define si el cliente es Nuevo o Frecuente
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={resetPointsFromZero}
-                    className="rounded-lg border border-[#D4B179] bg-[#FBF2E1] px-3 py-1.5 text-[10px] font-extrabold text-[#6E4226] transition hover:bg-[#F3E5CE]"
+                    className="rounded-lg border border-[#E2C58E] bg-[#FBF2E1] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710] transition hover:bg-[#F7E9CE]"
                   >
                     Resetear puntos a 0
                   </button>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/70 p-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/80 p-3">
                   <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
-                      Estado asignado al comensal actual
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                      Estado asignado al cliente actual
                     </p>
-                    <p className="mt-0.5 text-xs font-bold text-[#24160F]">
+                    <p className="mt-0.5 text-xs font-bold text-[#10291A]">
                       {isFrequentCustomer ? 'Frecuente' : 'Nuevo'} · {customerPoints} pts ·{' '}
                       {customerVisits} {customerVisits === 1 ? 'visita' : 'visitas'} ·{' '}
                       {money(totalSpend)}
                     </p>
                   </div>
-                  <div className="flex rounded-xl border border-[#DFD0BC] bg-white p-1">
+                  <div className="flex rounded-xl border border-[#D8C8AE] bg-white p-1">
                     <button
                       type="button"
                       onClick={() => setTierOverride('auto')}
                       className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
                         tierOverride === 'auto'
-                          ? 'bg-[#22150E] text-white'
-                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                          ? 'bg-[#0F2618] text-white'
+                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
                       }`}
                     >
                       Por consumo
@@ -1474,8 +1468,8 @@ export default function App({
                       onClick={() => setTierOverride('frequent')}
                       className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
                         tierOverride === 'frequent'
-                          ? 'bg-[#22150E] text-white'
-                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                          ? 'bg-[#0F2618] text-white'
+                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
                       }`}
                     >
                       Frecuente
@@ -1485,8 +1479,8 @@ export default function App({
                       onClick={() => setTierOverride('new')}
                       className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
                         tierOverride === 'new'
-                          ? 'bg-[#22150E] text-white'
-                          : 'text-[#695242] hover:bg-[#F7F1E5]'
+                          ? 'bg-[#0F2618] text-white'
+                          : 'text-[#435D4E] hover:bg-[#FBF5EC]'
                       }`}
                     >
                       Nuevo
@@ -1498,21 +1492,21 @@ export default function App({
                   <button
                     type="button"
                     onClick={() => handleManualPointsAdjust(-10)}
-                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
                   >
                     -10 pts
                   </button>
                   <button
                     type="button"
                     onClick={() => handleManualPointsAdjust(10)}
-                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
                   >
                     +10 pts
                   </button>
                   <button
                     type="button"
                     onClick={() => handleManualPointsAdjust(50)}
-                    className="rounded-lg border border-[#DFD0BC] bg-[#F7F1E5] px-3 py-1.5 text-[10px] font-extrabold text-[#543724] hover:bg-[#EFE5D4]"
+                    className="rounded-lg border border-[#D8C8AE] bg-[#FBF5EC] px-3 py-1.5 text-[10px] font-extrabold text-[#14532D] hover:bg-[#F1E7D5]"
                   >
                     +50 pts
                   </button>
@@ -1520,8 +1514,8 @@ export default function App({
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
-                      Visitas registradas del comensal
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                      Visitas registradas del cliente
                     </span>
                     <input
                       type="number"
@@ -1530,11 +1524,11 @@ export default function App({
                       onChange={(event) =>
                         setCustomerVisits(Math.max(0, Number(event.target.value) || 0))
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Visitas mínimas para Frecuente
                     </span>
                     <input
@@ -1546,26 +1540,26 @@ export default function App({
                           frequentVisitsThreshold: Math.max(1, Number(event.target.value) || 1),
                         })
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
-                      Consumo acumulado del comensal ($)
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                      Consumo acumulado del cliente ($)
                     </span>
                     <input
                       type="number"
                       min={0}
-                      step="1"
+                      step="0.5"
                       value={totalSpend}
                       onChange={(event) =>
                         setTotalSpend(Math.max(0, Number(event.target.value) || 0))
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Consumo mínimo para Frecuente ($)
                     </span>
                     <input
@@ -1578,12 +1572,12 @@ export default function App({
                           frequentSpendThreshold: Math.max(0, Number(event.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
-                      Puntos actuales del comensal
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
+                      Puntos actuales del cliente
                     </span>
                     <input
                       type="number"
@@ -1592,11 +1586,11 @@ export default function App({
                       onChange={(event) =>
                         setCustomerPoints(Math.max(0, Number(event.target.value) || 0))
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Puntos por cada $1
                     </span>
                     <input
@@ -1608,11 +1602,11 @@ export default function App({
                           pointsPerDollar: Math.max(1, Number(event.target.value) || 1),
                         })
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Meta de puntos
                     </span>
                     <input
@@ -1624,40 +1618,40 @@ export default function App({
                           rewardGoal: Math.max(10, Number(event.target.value) || 10),
                         })
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Valor del descuento ($)
                     </span>
                     <input
                       type="number"
                       min={0}
-                      step="0.5"
+                      step="0.25"
                       value={config.loyalty.rewardDiscount}
                       onChange={(event) =>
                         updateLoyalty({
                           rewardDiscount: Math.max(0, Number(event.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                   </label>
                   <label className="block sm:col-span-2">
-                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#695242]">
+                    <span className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#435D4E]">
                       Nombre de la recompensa
                     </span>
                     <input
                       value={config.loyalty.rewardTitle}
                       onChange={(event) => updateLoyalty({ rewardTitle: event.target.value })}
-                      className="w-full rounded-xl border border-[#DFD0BC] bg-[#F7F1E5]/50 px-3.5 py-3 text-xs font-semibold outline-none focus:border-[#6E4226]"
+                      className="w-full rounded-xl border border-[#D8C8AE] bg-[#FBF5EC]/60 px-3.5 py-3 text-xs font-semibold outline-none focus:border-[#14532D]"
                     />
                   </label>
                 </div>
               </section>
 
-              <section className="rounded-[1.7rem] border border-[#E5D7C3] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(36,21,14,0.06)] sm:p-6">
+              <section className="rounded-[1.7rem] border border-[#E2D6C1] bg-[#FFFDF9] p-5 shadow-[0_8px_28px_rgba(16,41,26,0.06)] sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div
@@ -1667,40 +1661,40 @@ export default function App({
                       <UtensilsCrossed size={21} />
                     </div>
                     <div>
-                      <h2 className="text-base font-black text-[#24160F]">
+                      <h2 className="text-base font-black text-[#10291A]">
                         {config.catalogHeading} en tiempo real
                       </h2>
-                      <p className="text-[10px] text-[#8F7765]">
-                        Edita precios, disponibilidad o agrega nuevas propuestas al instante
+                      <p className="text-[10px] text-[#788C80]">
+                        Edita precios, disponibilidad o agrega nuevos ítems al instante
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#F3E5CE] px-3 py-1.5 text-[10px] font-extrabold text-[#6E4226]">
+                  <span className="rounded-full bg-[#F7E9CE] px-3 py-1.5 text-[10px] font-extrabold text-[#9A6710]">
                     {config.items.length} opciones
                   </span>
                 </div>
 
-                <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/55 p-3.5 sm:grid-cols-2">
+                <div className="mt-4 grid gap-2.5 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/65 p-3.5 sm:grid-cols-2">
                   <input
                     value={newItemName}
                     onChange={(e) => setNewItemName(e.target.value)}
-                    placeholder="Nombre del nuevo menú o experiencia"
-                    className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#6E4226]"
+                    placeholder="Nombre del nuevo plato o bebida"
+                    className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="number"
                       min={0}
-                      step="1"
+                      step="0.25"
                       value={newItemPrice}
                       onChange={(e) => setNewItemPrice(e.target.value)}
                       placeholder="Precio ($)"
-                      className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#6E4226]"
+                      className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#14532D]"
                     />
                     <select
                       value={newItemCategory}
                       onChange={(e) => setNewItemCategory(e.target.value)}
-                      className="rounded-xl border border-[#DFD0BC] bg-white px-2.5 py-2 text-xs font-semibold outline-none focus:border-[#6E4226]"
+                      className="rounded-xl border border-[#D8C8AE] bg-white px-2.5 py-2 text-xs font-semibold outline-none focus:border-[#14532D]"
                     >
                       {config.categories
                         .filter((c) => c !== 'Todos')
@@ -1714,15 +1708,15 @@ export default function App({
                   <input
                     value={newItemTag}
                     onChange={(e) => setNewItemTag(e.target.value)}
-                    placeholder="Etiqueta opcional (ej. Temporada)"
-                    className="rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs outline-none focus:border-[#6E4226]"
+                    placeholder="Etiqueta opcional (ej. Nuevo)"
+                    className="rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
                   />
                   <div className="flex gap-2">
                     <input
                       value={newItemDesc}
                       onChange={(e) => setNewItemDesc(e.target.value)}
                       placeholder="Descripción corta"
-                      className="min-w-0 flex-1 rounded-xl border border-[#DFD0BC] bg-white px-3 py-2 text-xs outline-none focus:border-[#6E4226]"
+                      className="min-w-0 flex-1 rounded-xl border border-[#D8C8AE] bg-white px-3 py-2 text-xs outline-none focus:border-[#14532D]"
                     />
                     <button
                       type="button"
@@ -1739,22 +1733,22 @@ export default function App({
                   {config.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-[#E5D7C3] bg-[#F7F1E5]/60 p-3 sm:flex-row sm:items-center"
+                      className="flex flex-col gap-3 rounded-2xl border border-[#E2D6C1] bg-[#FBF5EC]/70 p-3 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#24160F]">{item.name}</p>
-                        <p className="mt-0.5 text-[10px] text-[#7D6655]">
+                        <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
+                        <p className="mt-0.5 text-[10px] text-[#5B7264]">
                           {item.category} · +{Math.floor(item.price * config.loyalty.pointsPerDollar)}{' '}
                           pts
                         </p>
                       </div>
                       <div className="flex items-center justify-between gap-2 sm:justify-end">
-                        <label className="flex items-center gap-1.5 rounded-lg border border-[#DFD0BC] bg-white px-2.5 py-2">
-                          <span className="text-[10px] font-bold text-[#7D6655]">$</span>
+                        <label className="flex items-center gap-1.5 rounded-lg border border-[#D8C8AE] bg-white px-2.5 py-2">
+                          <span className="text-[10px] font-bold text-[#5B7264]">$</span>
                           <input
                             type="number"
                             min={0}
-                            step="1"
+                            step="0.25"
                             value={item.price}
                             aria-label={`Precio de ${item.name}`}
                             onChange={(event) =>
@@ -1762,7 +1756,7 @@ export default function App({
                                 price: Math.max(0, Number(event.target.value) || 0),
                               })
                             }
-                            className="w-16 bg-transparent text-xs font-black text-[#24160F] outline-none"
+                            className="w-16 bg-transparent text-xs font-black text-[#10291A] outline-none"
                           />
                         </label>
                         <button
@@ -1780,7 +1774,7 @@ export default function App({
                           type="button"
                           onClick={() => handleDeleteCatalogItem(item.id)}
                           aria-label={`Eliminar ${item.name}`}
-                          className="rounded-lg border border-[#DFD0BC] bg-white p-2 text-[#7D6655] transition hover:border-rose-200 hover:text-[#B91C24]"
+                          className="rounded-lg border border-[#D8C8AE] bg-white p-2 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -1792,9 +1786,9 @@ export default function App({
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E3C99C] bg-[#FBF2E1] p-4">
-            <div className="flex items-center gap-2 text-[#6E4226]">
-              <Database size={17} />
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2C58E] bg-[#FBF2E1] p-4">
+            <div className="flex items-center gap-2 text-[#14532D]">
+              <Database size={17} className="text-[#C88A1E]" />
               <p className="text-[10px] font-semibold">
                 esta una versión demo, lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 0981833974
               </p>
@@ -1802,7 +1796,7 @@ export default function App({
             <button
               type="button"
               onClick={resetPointsFromZero}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D4B179] bg-white/80 px-3 py-2 text-[10px] font-extrabold text-[#6E4226] transition hover:bg-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D8B472] bg-white/85 px-3 py-2 text-[10px] font-extrabold text-[#14532D] transition hover:bg-white"
             >
               <Info size={13} /> Reiniciar todo a 0
             </button>
@@ -1811,14 +1805,14 @@ export default function App({
       )}
 
       {mode === 'client' && itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DFD0BC] bg-[#FFFDF9]/95 px-3 py-3 shadow-[0_-12px_38px_rgba(36,21,14,0.13)] backdrop-blur-xl sm:px-6">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#D8C8AE] bg-[#FFFDF9]/95 px-3 py-3 shadow-[0_-12px_38px_rgba(16,41,26,0.13)] backdrop-blur-xl sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => setCartOpen(true)}
               className="flex min-w-0 items-center gap-3 text-left"
             >
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#22150E] text-[#E7C488]">
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0F2618] text-[#E7B85B]">
                 <ShoppingBag size={19} />
                 <span
                   className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#FFFDF9] px-1 text-[9px] font-black"
@@ -1828,18 +1822,18 @@ export default function App({
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7D6655]">
-                  Tu selección
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#5B7264]">
+                  Tu pedido
                 </p>
-                <p className="truncate text-lg font-black text-[#24160F]">{money(totalToPay)}</p>
+                <p className="truncate text-lg font-black text-[#10291A]">{money(totalToPay)}</p>
               </div>
             </button>
             <div className="hidden text-right sm:block">
-              <p className="text-[10px] font-bold text-[#6E4226]">
+              <p className="text-[10px] font-bold text-[#14532D]">
                 +{earnedPoints} puntos estimados
               </p>
               {discountAmount > 0 && (
-                <p className="text-[9px] text-[#7D6655]">Recompensa aplicada</p>
+                <p className="text-[9px] text-[#5B7264]">Recompensa aplicada</p>
               )}
             </div>
             <button
@@ -1848,7 +1842,7 @@ export default function App({
               className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-[11px] font-extrabold shadow-lg transition hover:-translate-y-0.5 sm:px-6"
               style={{ backgroundColor: activeAccent, color: accentBtnText }}
             >
-              Revisar selección <ChevronRight size={15} />
+              Revisar pedido <ChevronRight size={15} />
             </button>
           </div>
         </div>
@@ -1856,7 +1850,7 @@ export default function App({
 
       {cartOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#170E09]/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#09170F]/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setCartOpen(false);
           }}
@@ -1867,19 +1861,19 @@ export default function App({
             aria-labelledby="cart-title"
             className="card-in max-h-[92vh] w-full max-w-xl overflow-hidden rounded-t-[2rem] bg-[#FFFDF9] shadow-2xl sm:rounded-[2rem]"
           >
-            <div className="flex items-center justify-between border-b border-[#E5D7C3] bg-[#22150E] px-5 py-4 text-white sm:px-6">
+            <div className="flex items-center justify-between border-b border-[#D8C8AE] bg-[#0F2618] px-5 py-4 text-white sm:px-6">
               <div>
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#E7C488]">
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#E7B85B]">
                   {config.brandName}
                 </p>
                 <h2 id="cart-title" className="mt-0.5 text-lg font-black">
-                  Tu selección
+                  Tu pedido
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                aria-label="Cerrar selección"
+                aria-label="Cerrar carrito"
                 className="rounded-xl bg-white/10 p-2 text-white transition hover:bg-white/20"
               >
                 <X size={18} />
@@ -1889,25 +1883,25 @@ export default function App({
               {cartItems.map(({ item, quantity }) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-2xl border border-[#E5D7C3] bg-white p-3"
+                  className="flex items-center gap-3 rounded-2xl border border-[#E2D6C1] bg-white p-3"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#22150E] text-[#E7C488]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F2618] text-[#E7B85B]">
                     {renderCategoryIcon(item.category)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-extrabold text-[#24160F]">{item.name}</p>
-                    <p className="mt-1 text-[10px] text-[#7D6655]">{money(item.price)} por unidad</p>
+                    <p className="text-xs font-extrabold text-[#10291A]">{item.name}</p>
+                    <p className="mt-1 text-[10px] text-[#5B7264]">{money(item.price)} por unidad</p>
                   </div>
-                  <div className="flex items-center gap-1 rounded-xl bg-[#F7F1E5] p-1">
+                  <div className="flex items-center gap-1 rounded-xl bg-[#FBF5EC] p-1">
                     <button
                       type="button"
                       aria-label="Restar"
                       onClick={() => changeQuantity(item.id, -1)}
-                      className="rounded-lg p-1.5 text-[#543724] hover:bg-white"
+                      className="rounded-lg p-1.5 text-[#14532D] hover:bg-white"
                     >
                       <Minus size={13} />
                     </button>
-                    <span className="w-5 text-center text-xs font-black text-[#24160F]">
+                    <span className="w-5 text-center text-xs font-black text-[#10291A]">
                       {quantity}
                     </span>
                     <button
@@ -1920,18 +1914,18 @@ export default function App({
                       <Plus size={13} />
                     </button>
                   </div>
-                  <p className="w-20 text-right text-xs font-black text-[#24160F]">
+                  <p className="w-20 text-right text-xs font-black text-[#10291A]">
                     {money(item.price * quantity)}
                   </p>
                 </div>
               ))}
               {cartItems.length === 0 && (
-                <p className="py-8 text-center text-xs text-[#7D6655]">Tu selección está vacía.</p>
+                <p className="py-8 text-center text-xs text-[#5B7264]">Tu carrito está vacío.</p>
               )}
             </div>
-            <div className="border-t border-[#E5D7C3] bg-[#F7F1E5] p-5 sm:p-6">
+            <div className="border-t border-[#D8C8AE] bg-[#FBF5EC] p-5 sm:p-6">
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-[#7D6655]">
+                <div className="flex justify-between text-[#5B7264]">
                   <span>Subtotal</span>
                   <span>{money(subtotal)}</span>
                 </div>
@@ -1941,12 +1935,12 @@ export default function App({
                     <span>-{money(discountAmount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-[#DFD0BC] pt-3 text-base font-black text-[#24160F]">
+                <div className="flex justify-between border-t border-[#D8C8AE] pt-3 text-base font-black text-[#10291A]">
                   <span>Total</span>
                   <span>{money(totalToPay)}</span>
                 </div>
-                <p className="text-[10px] font-bold text-[#6E4226]">
-                  Con esta selección sumarías +{earnedPoints} puntos (total: {pointsAfterOrder} pts).
+                <p className="text-[10px] font-bold text-[#14532D]">
+                  Con este pedido sumarías +{earnedPoints} puntos (total: {pointsAfterOrder} pts).
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
@@ -1956,8 +1950,8 @@ export default function App({
                     setCart({});
                     setRedeemReward(false);
                   }}
-                  className="flex items-center justify-center rounded-xl border border-[#DFD0BC] bg-white px-4 py-3 text-[#7D6655] transition hover:border-rose-200 hover:text-[#B91C24]"
-                  aria-label="Vaciar selección"
+                  className="flex items-center justify-center rounded-xl border border-[#D8C8AE] bg-white px-4 py-3 text-[#5B7264] transition hover:border-rose-200 hover:text-[#B91C24]"
+                  aria-label="Vaciar carrito"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -1968,7 +1962,7 @@ export default function App({
                   className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
                   style={{ backgroundColor: activeAccent, color: accentBtnText }}
                 >
-                  <Send size={15} /> Consultar o reservar por WhatsApp
+                  <Send size={15} /> Enviar pedido por WhatsApp
                 </button>
               </div>
             </div>
