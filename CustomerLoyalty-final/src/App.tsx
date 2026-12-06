@@ -445,7 +445,7 @@ function BrandLogoBadge({
     if (activeSrc) {
       return (
         <div
-          className="flex h-44 w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-[#D5C3A3] bg-[#FFFDF9] shadow-[0_12px_28px_rgba(16,41,26,0.12)] sm:h-52"
+          className="flex h-60 w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-[#D5C3A3] bg-[#FFFDF9] shadow-[0_12px_28px_rgba(16,41,26,0.12)] sm:h-72"
           style={{
             boxShadow: `0 0 0 2px ${accentColor}2E, 0 12px 28px rgba(16,41,26,0.12)`,
           }}
@@ -468,7 +468,7 @@ function BrandLogoBadge({
 
     return (
       <div
-        className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-[1.5rem] border border-dashed border-[#C88A1E]/70 bg-[#FFFDF9]/85 text-center sm:h-52"
+        className="flex h-60 w-full flex-col items-center justify-center gap-2 rounded-[1.5rem] border border-dashed border-[#C88A1E]/70 bg-[#FFFDF9]/85 text-center sm:h-72"
         style={{ color: accentColor }}
       >
         <UtensilsCrossed size={34} />
@@ -900,7 +900,7 @@ export default function App() {
     setCartOpen(false);
     setStatusNotice({
       type: 'info',
-      text: `Pedido enviado a Cocina (${money(totalToPay)}). Debe confirmarse en Cocina según stock antes de enviarse a WhatsApp.`,
+      text: `Pedido enviado a Cocina (${money(totalToPay)}). ${didRedeem ? `Cupón aplicado: ${rewardOptions[selectedReward].title} · ${selectedRewardCost} puntos. ` : ''}Cocina debe validar existencias y confirmar el pedido antes de enviarlo a WhatsApp.`,
     });
   };
 
@@ -1137,33 +1137,33 @@ export default function App() {
             <HeroBotanicalWatermark />
 
             <div className="relative z-10 grid items-stretch gap-6 p-5 sm:p-8 lg:grid-cols-[1.22fr_0.78fr] lg:gap-8 lg:p-10">
-              <div className="flex flex-col justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#CDBE9E] bg-[#FFFDF9]/90 px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#284734]">
-                    <UtensilsCrossed size={13} style={{ color: activeAccent }} />
-                    <span>{config.brandName}</span>
-                    <span className="text-[#C88A1E]">·</span>
-                    <span className="italic font-semibold text-[#A87113]">
+              <div className="flex min-w-0 flex-col justify-center">
+                <div className="w-full">
+                  <BrandLogoBadge
+                    brandName={config.brandName}
+                    logoCandidates={config.logoCandidates}
+                    accentColor={activeAccent}
+                    shape="banner"
+                    onColorExtracted={handleSaveAccent}
+                  />
+
+                  <div className="mt-4">
+                    <h1 className="font-editorial text-center text-lg font-bold leading-tight tracking-[-0.02em] text-[#0E2417] sm:text-2xl">
+                      {config.heroTitleTop}{' '}
+                      <span className="italic font-semibold" style={{ color: activeAccent }}>
+                        {config.heroTitleAccent}
+                      </span>
+                    </h1>
+                    <p className="mx-auto mt-2 max-w-xl text-center text-xs leading-5 text-[#355241] sm:text-sm sm:leading-6">
+                      {config.subtitle}
+                    </p>
+                    <p className="mt-2 text-center text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#8A6B37] sm:text-[10px]">
                       {config.taglineSmallItalic}
-                    </span>
+                    </p>
                   </div>
-
-                  <h1 className="font-editorial mt-5 max-w-2xl text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-[#0E2417] sm:text-5xl lg:text-[3.35rem]">
-                    {config.heroTitleTop}{' '}
-                    <span
-                      className="block italic font-semibold"
-                      style={{ color: activeAccent }}
-                    >
-                      {config.heroTitleAccent}
-                    </span>
-                  </h1>
-
-                  <p className="mt-4 max-w-xl text-sm leading-6 text-[#355241] sm:text-base">
-                    {config.subtitle}
-                  </p>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                   <a
                     href="#carta"
                     className="inline-flex items-center gap-2 rounded-tl-xl rounded-tr-sm rounded-br-xl rounded-bl-sm px-5 py-3 text-xs font-extrabold shadow-[0_10px_22px_rgba(20,83,45,0.22)] transition hover:-translate-y-0.5"
@@ -1189,16 +1189,8 @@ export default function App() {
                   <UtensilsCrossed size={13} className="text-[#C88A1E]" /> {config.eyebrowBadge}
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between rounded-[1.6rem] border border-[#CDBE9E] bg-[#FFFDF9]/85 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
-                  <BrandLogoBadge
-                    brandName={config.brandName}
-                    logoCandidates={config.logoCandidates}
-                    accentColor={activeAccent}
-                    shape="banner"
-                    onColorExtracted={handleSaveAccent}
-                  />
-
-                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-[#DFD2BC] pt-3 text-center">
+                <div className="flex flex-1 flex-col justify-center rounded-[1.6rem] border border-[#CDBE9E] bg-[#FFFDF9]/85 p-3.5 shadow-xs backdrop-blur-xs sm:p-4">
+                  <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="flex flex-col items-center gap-1 px-1">
                       <UtensilsCrossed size={14} style={{ color: activeAccent }} />
                       <span className="text-[10px] font-bold leading-tight text-[#10291A]">
@@ -1351,7 +1343,7 @@ export default function App() {
                           : 'cursor-not-allowed bg-white/10 text-white/35'
                     }`}
                   >
-                    {redeemReward ? (canApplyReward ? 'Cupón aplicado' : 'Cupón seleccionado') : 'Canjear recompensa'}
+                    {redeemReward ? (canApplyReward ? 'Cupón aplicado ✓' : 'Canje seleccionado') : 'Canjear cupón'}
                   </button>
                 </div>
               </div>
@@ -1813,9 +1805,9 @@ export default function App() {
                         {order.redeemedPoints > 0 && (
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
                             <div>
-                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Cupón de fidelidad aplicado</p>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Cupón aplicado por el cliente antes del envío</p>
                               <p className="mt-0.5 text-xs font-bold text-emerald-900">{order.rewardTitle ?? 'Recompensa de fidelidad'}</p>
-                              <p className="text-[10px] text-emerald-800">Canje: {order.redeemedPoints} puntos</p>
+                              <p className="text-[10px] text-emerald-800">Canje registrado en el pedido: {order.redeemedPoints} puntos</p>
                             </div>
                             <p className="text-sm font-black text-emerald-800">−{money(order.discountUsd)}</p>
                           </div>
