@@ -107,21 +107,20 @@ interface BrandConfig {
   items: CatalogItem[];
 }
 
-interface RealtimeSyncAdapter {
-  enabled: boolean;
-  providerLabel: string;
-  onSyncSnapshot?: (payload: {
-    items?: CatalogItem[];
-    loyalty?: LoyaltySettings;
-    orders?: KitchenOrder[];
-    customerPoints?: number;
-    customerVisits?: number;
-    totalSpend?: number;
-    isFrequentCustomer?: boolean;
-  }) => void;
+
+interface PersistedDemoState {
+  version: 1;
+  config: BrandConfig;
+  customerName: string;
+  customerPoints: number;
+  customerVisits: number;
+  totalSpend: number;
+  transactions: PointTransaction[];
+  orders: KitchenOrder[];
 }
 
 const STORAGE_COLOR_KEY = 'verde_para_empezar_color_v1';
+const STORAGE_DEMO_KEY = 'verde_para_empezar_demo_v1';
 
 const VERDE_PARA_EMPEZAR_CONFIG: BrandConfig = {
   tabLabel: 'Verde para empezar · RESTAURANT',
@@ -247,6 +246,38 @@ function writeStorage(key: string, value: string) {
     }
   } catch {
     // Ignorar errores de cuota o modo privado
+  }
+}
+
+function readDemoStorage(): PersistedDemoState | null {
+  const raw = readStorage(STORAGE_DEMO_KEY);
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedDemoState>;
+    if (
+      parsed.version !== 1 ||
+      !parsed.config ||
+      !Array.isArray(parsed.config.items) ||
+      !parsed.config.loyalty ||
+      !Array.isArray(parsed.orders) ||
+      !Array.isArray(parsed.transactions)
+    ) {
+      return null;
+    }
+
+    return {
+      version: 1,
+      config: parsed.config,
+      customerName: typeof parsed.customerName === 'string' ? parsed.customerName : VERDE_PARA_EMPEZAR_CONFIG.defaultCustomerName,
+      customerPoints: Number.isFinite(parsed.customerPoints) ? Number(parsed.customerPoints) : 0,
+      customerVisits: Number.isFinite(parsed.customerVisits) ? Number(parsed.customerVisits) : 0,
+      totalSpend: Number.isFinite(parsed.totalSpend) ? Number(parsed.totalSpend) : 0,
+      transactions: parsed.transactions,
+      orders: parsed.orders,
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -538,12 +569,9 @@ function HeroBotanicalWatermark() {
   );
 }
 
-export default function App({
-  realtimeAdapter,
-}: {
-  realtimeAdapter?: RealtimeSyncAdapter;
-}) {
-  const [config, setConfig] = useState<BrandConfig>(VERDE_PARA_EMPEZAR_CONFIG);
+export default function App() {
+  const [savedDemo] = useState<PersistedDemoState | null>(() => readDemoStorage());
+  const [config, setConfig] = useState<BrandConfig>(savedDemo?.config ?? VERDE_PARA_EMPEZAR_CONFIG);
   const [accentColor, setAccentColor] = useState<string>(
     () => readStorage(STORAGE_COLOR_KEY) || VERDE_PARA_EMPEZAR_CONFIG.defaultAccentColor
   );
@@ -554,13 +582,13 @@ export default function App({
   const [cartOpen, setCartOpen] = useState(false);
 
   const [customerName, setCustomerName] = useState<string>(
-    VERDE_PARA_EMPEZAR_CONFIG.defaultCustomerName
+    savedDemo?.customerName ?? VERDE_PARA_EMPEZAR_CONFIG.defaultCustomerName
   );
-  const [customerPoints, setCustomerPoints] = useState<number>(0);
-  const [customerVisits, setCustomerVisits] = useState<number>(0);
-  const [totalSpend, setTotalSpend] = useState<number>(0);
-  const [transactions, setTransactions] = useState<PointTransaction[]>([]);
-  const [orders, setOrders] = useState<KitchenOrder[]>([]);
+  const [customerPoints, setCustomerPoints] = useState<number>(savedDemo?.customerPoints ?? 0);
+  const [customerVisits, setCustomerVisits] = useState<number>(savedDemo?.customerVisits ?? 0);
+  const [totalSpend, setTotalSpend] = useState<number>(savedDemo?.totalSpend ?? 0);
+  const [transactions, setTransactions] = useState<PointTransaction[]>(savedDemo?.transactions ?? []);
+  const [orders, setOrders] = useState<KitchenOrder[]>(savedDemo?.orders ?? []);
   const [redeemReward, setRedeemReward] = useState(false);
   const [statusNotice, setStatusNotice] = useState<{
     type: 'info' | 'error';
@@ -643,27 +671,18 @@ export default function App({
   ]);
 
   useEffect(() => {
-    if (!realtimeAdapter?.enabled || !realtimeAdapter.onSyncSnapshot) return;
-
-    realtimeAdapter.onSyncSnapshot({
-      items: config.items,
-      loyalty: config.loyalty,
-      orders,
+    const snapshot: PersistedDemoState = {
+      version: 1,
+      config,
+      customerName,
       customerPoints,
       customerVisits,
       totalSpend,
-      isFrequentCustomer,
-    });
-  }, [
-    realtimeAdapter,
-    config.items,
-    config.loyalty,
-    orders,
-    customerPoints,
-    customerVisits,
-    totalSpend,
-    isFrequentCustomer,
-  ]);
+      transactions,
+      orders,
+    };
+    writeStorage(STORAGE_DEMO_KEY, JSON.stringify(snapshot));
+  }, [config, customerName, customerPoints, customerVisits, totalSpend, transactions, orders]);
 
   const handleSaveAccent = (hex: string) => {
     writeStorage(STORAGE_COLOR_KEY, hex);
@@ -1049,6 +1068,10 @@ export default function App({
           </div>
         </div>
       </header>
+
+      <div className="relative z-30 border-b border-[#E2C58E] bg-[#FBF2E1] px-4 py-2 text-center text-[10px] font-semibold text-[#725018] sm:text-xs">
+        DEMOSTRACIÓN · Los datos se guardan únicamente en este navegador. No hay sincronización entre dispositivos ni acceso administrativo protegido.
+      </div>
 
       {mode === 'client' ? (
         <main className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8">
@@ -2117,7 +2140,7 @@ export default function App({
               <div className="flex items-center gap-2">
                 <Database size={17} className="shrink-0 text-[#C88A1E]" />
                 <p className="text-[10px] font-semibold">
-                  Esta es una versión demo lista para conectar con base de datos y funcionar en tiempo real; invierte con AbbaMend tlf. 593 981833974
+                  Demo comercial local de AbbaMend. Los cambios se conservan en este navegador; la sincronización multiusuario y los permisos protegidos se implementarán en la versión contratada.
                 </p>
               </div>
               <AbbaMendLogoBadge />
